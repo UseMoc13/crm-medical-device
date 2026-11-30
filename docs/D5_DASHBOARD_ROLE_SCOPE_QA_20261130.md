@@ -3,8 +3,27 @@
 Date: 2026-11-30
 Base: feature/d4-dashboard-attention-center
 Branch: feature/d5-dashboard-multirole-scope-regression
-Status: Source committed; SQL integration tests and manual cross-role UAT NOT YET RUN on Windows.
+Status: D5 automated QA PASS on owner Windows (2026-11-30, 21:42 WIB); manual cross-role browser UAT PENDING.
 Production Railway remains untouched. This is NOT a production acceptance claim.
+
+## D5 Owner QA Checkpoint — 2026-11-30
+
+Evidence supplied by owner, from the original development worktree at C:\Users\William\Desktop\crm-medical-device:
+
+- Branch checked out: feature/d5-dashboard-multirole-scope-regression.
+- SQLite PDO extension available (`pdo_sqlite`).
+- `php -l tests/Feature/CrmDashboardRoleScopeIntegrationTest.php`: PASS.
+- `php -l app/Services/CrmDashboardWidgetCatalog.php`: PASS.
+- `php artisan test --filter=CrmDashboardRoleScopeIntegrationTest`: **11 tests PASS / 68 assertions**, includes real SQL-backed simulated multi-role, custom role, finance, branch scope, and permission revocation.
+- `php artisan test --filter=CrmDashboard`: **35 tests PASS / 135 assertions**, including the 11 integration tests.
+- `php artisan view:cache`: PASS; `php artisan view:clear`: PASS.
+- `php artisan serve`: local HTTP server started successfully; dashboard GET rendered (21:42 WIB), no visible exception in supplied terminal output.
+- Supplied screenshot shows Super Admin dashboard unchanged from D4, including top KPIs, overdue and low-stock alerts, Quick Actions, Announcements, Recent Activities, and finance breakdown. This is expected: D5 focuses on integration/security regression and view-only shortcuts, not a dashboard redesign.
+
+Scope of evidence: the in-memory SQL regression validates business permission and data-scope logic, not a full browser session for each real role. The image only demonstrates Super Admin. No dedicated Sales/Technician/Warehouse/Delivery/Finance/Custom Role browser acceptance evidence yet, and no direct-URL authorization UAT evidence yet.
+
+**Gate G1: PASS for D5-specific tests, PHP syntax, Blade compilation.**
+**Gates G2–G5: PENDING.** Do not merge into production or call the dashboard universally UAT-accepted.
 
 ## Owner evidence before D5
 
