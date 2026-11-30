@@ -56,7 +56,16 @@ final class CrmDashboardViewData
         // independently passes the managed-route permission policy.
         $alerts = $this->alerts->forUser($actor, $metrics);
         $finance = CrmDashboardFinanceVisual::fromMetrics($metrics);
-        $charts = CrmDashboardCountCharts::fromMetrics($metrics);
+        $charts = CrmDashboardCountCharts::fromMetrics($metrics, $work['kpis']);
+        $hasPositiveCharts = false;
+        foreach ($charts as $group) {
+            foreach ($group['items'] as $item) {
+                if ($item['value'] > 0) {
+                    $hasPositiveCharts = true;
+                    break 2;
+                }
+            }
+        }
         $links = $this->widgets->quickLinks($actor, 6, array_merge(
             array_column($alerts, 'route'),
             array_map(
@@ -73,7 +82,7 @@ final class CrmDashboardViewData
             'kpi_cards' => ['Key Indicators', 'Four prioritized KPIs', $dashboardKpis !== [], true],
             'action_center' => ['Action Center', 'Alerts and personal assignments', true, true],
             'quick_actions' => ['Quick Actions', 'Permitted navigation shortcuts', $links !== [], true],
-            'count_chart' => ['Metrics Chart', 'Current scoped count comparisons', $charts !== [], true],
+            'count_chart' => ['Metrics Chart', 'Authorized counts and your personal workload', $charts !== [], $hasPositiveCharts],
             'finance_chart' => ['Finance Chart', 'Paid versus outstanding invoices', $finance !== null, true],
             'operational_overview' => ['Operational Overview', 'Additional available KPI values', $cards['salesCards'] !== [], false],
             'announcements' => ['Latest Announcements', 'Published company announcements', true, true],
