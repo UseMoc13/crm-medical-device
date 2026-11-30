@@ -42,7 +42,7 @@ final class CrmDashboardCardSelectorTest extends TestCase
         self::assertCount(4, $selected);
         self::assertEqualsCanonicalizing([
             'invoices.overdue', 'opportunities.total',
-            'deliveries.in_transit', 'personal.service_tickets',
+            'deliveries.in_transit', 'invoices.outstanding',
         ], array_column($selected, 'key'));
         self::assertSame('invoices.overdue', $selected[0]['key']);
     }
