@@ -43,8 +43,12 @@ The owner reviewed the dashboard with a restricted "William Only" custom role:
    - "My Workload" is available even when aggregate data_scope is absent.
      It is hidden by default if all eligible groups have only zero values.
 3. Standalone finance chart:
-   - Existing verified Paid/Outstanding stacked distribution is now an
+   - Existing verified Paid/Outstanding distribution is now an
      independent customizable widget.
+   - Chart-mode buttons switch between Stacked and Donut views. The
+     donut segments are legitimate shares of Total Invoiced because
+     source validation requires Invoiced = Paid + Outstanding.
+   - Selected chart mode persists per account/browser.
    - It only exists when all four authorized and consistent invoice metrics
      pass the previous D4 guard; "Overdue" is a SUBSET of Outstanding.
 4. Invoice period filter at the top:
