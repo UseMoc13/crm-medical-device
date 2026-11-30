@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\CrmDashboardAlerts;
 use App\Services\CrmDashboardFinanceVisual;
+use App\Services\CrmDashboardViewData;
 use App\Services\CrmDashboardWidgetCatalog;
 use App\Services\CrmDashboardWorkQuery;
 use App\Services\CrmPermissionResolver;
@@ -142,6 +143,29 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
             'service_ticket_id' => $id, 'user_id' => $user, 'title' => 'Ticket ' . $id,
             'status' => $status, 'priority' => 'High', 'opened_at' => '2026-11-30 11:00:00',
         ]);
+    }
+
+    public function test_complete_dashboard_view_model_uses_sql_backed_custom_role_permissions(): void
+    {
+        $this->role('custom', 'Regional Sales Reviewer');
+        $this->assign('u1', 'custom');
+        $this->grant('custom', 'customer_lead.access');
+        $this->grant('custom', 'crm_page.leads.view', 'own');
+        $this->lead('l1', 'u1');
+        $this->lead('l2', 'u2');
+        $this->actor();
+
+        // Exercise the same composed read model invoked by DashboardController.
+        $view = app(CrmDashboardViewData::class)->forCurrentUser();
+
+        self::assertSame('personal.leads', $view['dashboardKpis'][0]['key']);
+        self::assertSame('1', $view['dashboardKpis'][0]['value']);
+        self::assertSame(['l1'], array_column($view['dashboardWork'], 'record_id'));
+        self::assertContains('leads.index', array_column($view['dashboardLinks'], 'route'));
+        self::assertNotContains('leads.create', array_column($view['dashboardLinks'], 'route'));
+        self::assertSame([], $view['dashboardAlerts']);
+        self::assertNull($view['dashboardFinance']);
+        self::assertTrue($view['recentActivities']->isEmpty());
     }
 
     public function test_custom_role_own_leads_are_scoped_and_view_only_shortcut_works(): void
