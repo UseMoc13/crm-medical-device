@@ -22,6 +22,7 @@ final class CrmDashboardViewData
         private readonly CrmDataScope $dataScope,
         private readonly CrmDashboardWidgetCatalog $widgets,
         private readonly CrmDashboardWorkQuery $work,
+        private readonly CrmDashboardAlerts $alerts,
     ) {}
 
     public function forCurrentUser(): array
@@ -44,9 +45,14 @@ final class CrmDashboardViewData
             4
         );
 
-        // Real assigned tasks come first, followed by visible priority KPIs.
-        // The widget catalog independently rechecks every suggested route.
+        // D4 alerts use the same scoped metric result. Each destination
+        // independently passes the managed-route permission policy.
+        $alerts = $this->alerts->forUser($actor, $metrics);
+
+        // Actionable alerts first, then assigned work, then KPI routes. The
+        // widget catalog rechecks the actual permission for every shortcut.
         $priorityRoutes = array_merge(
+            array_column($alerts, 'route'),
             array_map(
                 static fn (array $item): string => str_replace('.show', '.index', $item['route']),
                 $work['items']
@@ -57,6 +63,7 @@ final class CrmDashboardViewData
         return [
             'dashboardKpis' => $dashboardKpis,
             'dashboardLinks' => $this->widgets->quickLinks($actor, 6, $priorityRoutes),
+            'dashboardAlerts' => $alerts,
             'dashboardWork' => $work['items'],
             'stats' => $cards['stats'],
             'statHints' => $cards['statHints'],
