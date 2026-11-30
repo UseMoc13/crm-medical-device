@@ -80,7 +80,8 @@ final class CrmDashboardViewData
         $widgetOptions = [];
         foreach ([
             'kpi_cards' => ['Key Indicators', 'Four prioritized KPIs', $dashboardKpis !== [], true],
-            'action_center' => ['Action Center', 'Alerts and personal assignments', true, true],
+            'action_center' => ['Action Center', 'Alerts and personal assignments', true,
+                $alerts !== [] || $work['items'] !== []],
             'quick_actions' => ['Quick Actions', 'Permitted navigation shortcuts', $links !== [], true],
             'count_chart' => ['Metrics Chart', 'Authorized counts and your personal workload', $charts !== [], $hasPositiveCharts],
             'finance_chart' => ['Finance Chart', 'Paid versus outstanding invoices', $finance !== null, true],
