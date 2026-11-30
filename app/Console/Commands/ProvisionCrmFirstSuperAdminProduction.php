@@ -83,11 +83,11 @@ final class ProvisionCrmFirstSuperAdminProduction extends Command
             return self::FAILURE;
         }
 
-        $password = (string) $this->secret('New password (hidden; minimum 14 characters)');
+        $password = (string) $this->secret('New password (hidden; minimum 8 characters)');
         $confirmed = (string) $this->secret('Confirm new password (hidden)');
-        if (strlen($password) < 14 || strlen($password) > 200 || ! hash_equals($password, $confirmed)) {
+        if (strlen($password) < 8 || strlen($password) > 200 || ! hash_equals($password, $confirmed)) {
             unset($password, $confirmed);
-            $this->error('Password must be 14–200 characters and match its confirmation.');
+            $this->error('Password must be 8–200 characters and match its confirmation.');
             return self::FAILURE;
         }
         unset($confirmed);
