@@ -133,7 +133,7 @@ final class CrmDashboardWidgetCatalog
 
     /**
      * @param array<string,array<string,mixed>> $metrics Output from CrmScopedKpiQuery.
-     * @return list<array{key:string,label:string,value:string,hint:string,route:string,family:string}>
+     * @return list<array{key:string,label:string,value:string,hint:string,route:string,family:string,active:bool}>
      */
     public function metricCards(array $metrics, int $limit = 12): array
     {
