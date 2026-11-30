@@ -252,7 +252,7 @@
          RECENT ACTIVITIES
     ====================================================== --}}
 
-    <div class="card">
+    <div class="card dash-recent-activities">
 
         <div class="card-head">
 
@@ -527,6 +527,10 @@
     .dash-a763-metric-hint { color:#7e899b; font-size:11px; line-height:1.5; }
     @media (max-width:640px) { .dash-a763-sales { grid-template-columns:1fr; } }
 
+    /* D2: keep activity title and supporting description readable on separate lines. */
+    .dash-recent-activities .list-item > div { min-width:0; }
+    .dash-recent-activities .list-item strong { display:block; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+    .dash-recent-activities .list-item small { display:-webkit-box; margin-top:5px; line-height:1.5; color:#64748b; overflow:hidden; overflow-wrap:anywhere; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
     /* D1 adaptive dashboard: contained styles; sidebar/layout remain unchanged. */
     .dash-adaptive-heading p { max-width: 700px; }
     .dash-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
