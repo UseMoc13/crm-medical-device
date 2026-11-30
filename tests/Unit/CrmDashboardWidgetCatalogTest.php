@@ -76,7 +76,7 @@ final class CrmDashboardWidgetCatalogTest extends TestCase
         self::assertSame('Rp 1.500.000', $cards[1]['value']);
         self::assertTrue($cards[0]['active']);
         self::assertTrue($cards[1]['active']);
-
+    }
 
     public function test_zero_values_are_not_eligible_as_active_cards(): void
     {
@@ -90,6 +90,5 @@ final class CrmDashboardWidgetCatalogTest extends TestCase
         self::assertFalse($cards[0]['active']);
         self::assertFalse($cards[1]['active']);
         self::assertTrue($cards[2]['active']);
-    }
     }
 }
