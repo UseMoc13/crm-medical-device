@@ -182,6 +182,11 @@
                                 <strong>Invoice Status Breakdown</strong>
                                 <small>Sent and paid invoices · {{ $dashboardPeriod['label'] }}</small>
                             </div>
+                            <div class="dash-finance-mode-controls" role="group" aria-label="Finance chart display">
+                                <button type="button" id="dashFinanceStackedBtn" aria-pressed="true">Stacked</button>
+                                <button type="button" id="dashFinanceDonutBtn" aria-pressed="false">Donut</button>
+                            </div>
+                            <div class="dash-finance-stacked-view">
                             <div class="dash-finance-track"
                                  role="img"
                                  aria-label="Paid {{ $dashboardFinance['paid_percent'] }} percent; outstanding {{ $dashboardFinance['outstanding_percent'] }} percent">
@@ -196,6 +201,24 @@
                                 <div>
                                     <span class="dash-finance-dot dash-finance-dot-outstanding" aria-hidden="true"></span>
                                     Outstanding <strong>{{ $dashboardFinance['display']['outstanding'] }}</strong>
+                                </div>
+                            </div>
+                            </div>
+                            <div class="dash-finance-donut-view" hidden>
+                                <div class="dash-finance-donut"
+                                     role="img"
+                                     aria-label="Paid {{ $dashboardFinance['paid_percent'] }} percent and outstanding {{ $dashboardFinance['outstanding_percent'] }} percent"
+                                     style="--dash-paid-share: {{ number_format($dashboardFinance['paid_percent'], 1, '.', '') }}%">
+                                    <div class="dash-finance-donut-center">
+                                        <small>Total invoiced</small>
+                                        <strong>{{ $dashboardFinance['display']['invoiced'] }}</strong>
+                                    </div>
+                                </div>
+                                <div class="dash-finance-donut-legend">
+                                    <div><span class="dash-finance-dot dash-finance-dot-paid"></span>
+                                        Paid {{ $dashboardFinance['paid_percent'] }}%</div>
+                                    <div><span class="dash-finance-dot dash-finance-dot-outstanding"></span>
+                                        Outstanding {{ $dashboardFinance['outstanding_percent'] }}%</div>
                                 </div>
                             </div>
                             <div class="dash-finance-overdue">
@@ -781,6 +804,25 @@
     @media (max-width:560px) { .dash-kpi-grid,.dash-quick-grid { grid-template-columns:1fr; } .dash-work-item { align-items:flex-start; flex-direction:column; } .dash-kpi-value { font-size:24px; } }
     @media (prefers-reduced-motion:reduce) { .dash-kpi-card { transition:none; } }
 
+    /* D6: Finance breakdown supports both genuine share-based representations. */
+    .dash-finance-mode-controls { display:flex; gap:6px; margin-bottom:13px; }
+    .dash-finance-mode-controls button { padding:6px 11px; border-radius:7px; background:#fff;
+        border:1px solid #dce4ec; color:#64748b; font-size:11px; cursor:pointer; }
+    .dash-finance-mode-controls button[aria-pressed="true"] { color:#0b796b; background:#eaf7f3; border-color:#77bbae; font-weight:700; }
+    .dash-finance-mode-controls button:focus-visible { outline:2px solid #2ba7a0; outline-offset:2px; }
+    .dash-finance-donut-view[hidden] { display:none !important; }
+    .dash-finance-stacked-view[hidden] { display:none !important; }
+    .dash-finance-donut-view { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:18px; padding:8px 0; }
+    .dash-finance-donut { width:158px; height:158px; border-radius:50%; display:grid; place-items:center;
+        background:conic-gradient(#14957e 0 var(--dash-paid-share), #e9aa53 var(--dash-paid-share) 100%);
+        position:relative; flex:0 0 auto; }
+    .dash-finance-donut::before { content:''; background:#fff; border-radius:50%; position:absolute; inset:23px; }
+    .dash-finance-donut-center { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center; }
+    .dash-finance-donut-center small { font-size:10px; color:#64748b; }
+    .dash-finance-donut-center strong { font-size:12px; color:#17284f; overflow-wrap:anywhere; }
+    .dash-finance-donut-legend { display:flex; flex-direction:column; gap:13px; }
+    .dash-finance-donut-legend > div { display:flex; align-items:center; gap:7px; color:#52617a; font-size:12px; }
+
     /* D6: Account-specific, browser-local dashboard customization. */
     .dash-widget[hidden], .dash-customize-panel[hidden], .dash-count-group[hidden], .dash-all-hidden[hidden] {
         display:none !important;
@@ -1005,6 +1047,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const groupSelect = document.getElementById('dashChartCategory');
     const chartGroups = Array.from(document.querySelectorAll('[data-count-group]'));
+    let financeMode = (stored && stored.financeMode === 'donut') ? 'donut' : 'stacked';
     let chosenGroup = (stored && typeof stored.chartGroup === 'string') ? stored.chartGroup : '';
     if (groupSelect && Array.from(groupSelect.options).some(function (o) { return o.value === chosenGroup; })) {
         groupSelect.value = chosenGroup;
@@ -1016,7 +1059,8 @@ document.addEventListener('DOMContentLoaded', function () {
             window.localStorage.setItem(storageKey, JSON.stringify({
                 known: Array.from(known),
                 visible: Array.from(visible),
-                chartGroup: chosenGroup
+                chartGroup: chosenGroup,
+                financeMode: financeMode
             }));
             if (feedback) feedback.textContent = 'Layout preference saved in this browser.';
         } catch (_) {
@@ -1024,7 +1068,20 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function renderFinance() {
+        const stacked = document.querySelector('.dash-finance-stacked-view');
+        const donut = document.querySelector('.dash-finance-donut-view');
+        if (!stacked || !donut) return;
+        stacked.hidden = financeMode !== 'stacked';
+        donut.hidden = financeMode !== 'donut';
+        const stackedButton = document.getElementById('dashFinanceStackedBtn');
+        const donutButton = document.getElementById('dashFinanceDonutBtn');
+        if (stackedButton) stackedButton.setAttribute('aria-pressed', financeMode === 'stacked' ? 'true' : 'false');
+        if (donutButton) donutButton.setAttribute('aria-pressed', financeMode === 'donut' ? 'true' : 'false');
+    }
+
     function render() {
+        renderFinance();
         targets.forEach(function (element, id) {
             element.hidden = available.has(id) && !visible.has(id);
         });
@@ -1091,6 +1148,15 @@ document.addEventListener('DOMContentLoaded', function () {
             save();
         });
     }
+
+    [['dashFinanceStackedBtn', 'stacked'], ['dashFinanceDonutBtn', 'donut']].forEach(function (entry) {
+        const button = document.getElementById(entry[0]);
+        if (button) button.addEventListener('click', function () {
+            financeMode = entry[1];
+            renderFinance();
+            save();
+        });
+    });
 
     render();
 });
