@@ -177,6 +177,12 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
         self::assertTrue($view['recentActivities']->isEmpty());
         self::assertArrayHasKey('count_chart', $view['dashboardWidgetOptions']);
         self::assertArrayHasKey('personal', $view['dashboardCountCharts']);
+        self::assertArrayHasKey('workload_donut', $view['dashboardVisualizations']);
+        self::assertArrayHasKey('workload_donut', $view['dashboardWidgetOptions']);
+        self::assertSame(1, $view['dashboardVisualizations']['workload_donut']['total']);
+        self::assertArrayNotHasKey('sales_comparison', $view['dashboardVisualizations']);
+        self::assertArrayNotHasKey('operations_comparison', $view['dashboardVisualizations']);
+        self::assertArrayNotHasKey('collection_gauge', $view['dashboardVisualizations']);
         self::assertArrayHasKey('sales', $view['dashboardCountCharts']);
         self::assertArrayNotHasKey('finance_chart', $view['dashboardWidgetOptions']);
         // D7 extra sections inherit the exact existing effective permissions.
@@ -402,6 +408,9 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
         );
         self::assertSame([], $data['dashboardAllKpis']);
         self::assertSame([], $data['dashboardPersonalBreakdown']);
+        self::assertSame([], $data['dashboardVisualizations']);
+        self::assertArrayNotHasKey('workload_donut', $data['dashboardWidgetOptions']);
+        self::assertArrayNotHasKey('collection_gauge', $data['dashboardWidgetOptions']);
         self::assertNotContains('invoices.index', array_column($data['dashboardModuleDirectory'], 'route'));
         self::assertNotContains('users.index', array_column($data['dashboardLinks'], 'route'));
     }
@@ -426,12 +435,15 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
             self::assertSame('Rp 100.000', $month['dashboardFinance']['display']['outstanding']);
             self::assertSame('Rp 0', $month['dashboardFinance']['display']['paid']);
             self::assertSame('Rp 100.000', $month['dashboardAlerts'][0]['value']);
+            self::assertSame(0.0, $month['dashboardVisualizations']['collection_gauge']['percent']);
 
             request()->query->set('invoice_period', 'year_to_date');
             $year = app(CrmDashboardViewData::class)->forCurrentUser();
             self::assertSame('year_to_date', $year['dashboardPeriod']['key']);
             self::assertSame('Rp 200.000', $year['dashboardFinance']['display']['paid']);
             self::assertSame('Rp 100.000', $year['dashboardFinance']['display']['outstanding']);
+            self::assertArrayHasKey('collection_gauge', $year['dashboardWidgetOptions']);
+            self::assertEqualsWithDelta(66.7, $year['dashboardVisualizations']['collection_gauge']['percent'], 0.01);
 
             request()->query->set('invoice_period', ['invalid']);
             $invalid = app(CrmDashboardViewData::class)->forCurrentUser();
