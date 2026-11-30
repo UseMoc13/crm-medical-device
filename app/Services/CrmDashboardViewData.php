@@ -20,6 +20,8 @@ final class CrmDashboardViewData
         private readonly CrmScopedKpiQuery $kpis,
         private readonly CrmPermissionResolver $permissions,
         private readonly CrmDataScope $dataScope,
+        private readonly CrmDashboardWidgetCatalog $widgets,
+        private readonly CrmDashboardWorkQuery $work,
     ) {}
 
     public function forCurrentUser(): array
@@ -30,9 +32,24 @@ final class CrmDashboardViewData
         }
 
         $metrics = $this->kpis->run()['metrics'];
-        $cards = self::present($metrics);
+        $cards = self::present($metrics); // Preserve the pre-D1 presentation contract.
+        $work = $this->work->forUser($actor);
+
+        // Personal assignments precede available, explicitly scoped global KPIs.
+        // Never create duplicates when a user holds several roles.
+        $dashboardKpis = [];
+        $families = [];
+        foreach (array_merge($work['kpis'], $this->widgets->metricCards($metrics)) as $card) {
+            if (isset($families[$card['family']])) continue;
+            $families[$card['family']] = true;
+            $dashboardKpis[] = $card;
+            if (count($dashboardKpis) === 4) break;
+        }
 
         return [
+            'dashboardKpis' => $dashboardKpis,
+            'dashboardLinks' => $this->widgets->quickLinks($actor),
+            'dashboardWork' => $work['items'],
             'stats' => $cards['stats'],
             'statHints' => $cards['statHints'],
             'salesCards' => $cards['salesCards'],
