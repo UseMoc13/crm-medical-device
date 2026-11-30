@@ -1175,9 +1175,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // D7 keeps the D6 storage key and the previously saved visibility choices.
+    // The server exclusively defines eligible widgets; this client script
+    // may arrange them but can never reveal unauthorized source data.
     const toggle = document.getElementById('dashCustomizeToggle');
     const panel = document.getElementById('dashCustomizePanel');
     const feedback = document.getElementById('dashCustomizeFeedback');
+    const choiceArea = document.querySelector('.dash-customize-choices');
     const checkboxes = Array.from(document.querySelectorAll('.dash-widget-checkbox'));
     const targets = new Map(Array.from(document.querySelectorAll('[data-dash-widget]'))
         .map(function (node) { return [node.dataset.dashWidget, node]; }));
@@ -1185,18 +1189,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const defaults = new Set(checkboxes.filter(function (input) {
         return input.dataset.defaultVisible === '1';
     }).map(function (input) { return input.value; }));
+    const defaultOrder = checkboxes.map(function (input) { return input.value; });
     const storageKey = 'crm.dashboard.widgets.v1:' + @json(hash('sha256', (string) auth()->id()));
 
     let stored = null;
     try {
         const raw = window.localStorage.getItem(storageKey);
-        const value = raw ? JSON.parse(raw) : null;
-        if (value && Array.isArray(value.visible) && Array.isArray(value.known)) {
-            stored = value;
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && Array.isArray(parsed.visible) && Array.isArray(parsed.known)) {
+            stored = parsed;
         }
     } catch (_) {
-        // Storage can be denied in private browser modes. Preferences still work
-        // for this page without persisting; never block rendering or navigation.
+        // Works during this page view when browser storage is blocked.
     }
 
     const known = new Set(stored ? stored.known.filter(function (id) {
@@ -1210,14 +1214,38 @@ document.addEventListener('DOMContentLoaded', function () {
         known.add(id);
     });
 
+    const allowedPositions = new Set(['auto', 'left', 'right', 'full']);
+    const positions = {};
+    const storedPositions = (stored && stored.positions && typeof stored.positions === 'object' && !Array.isArray(stored.positions))
+        ? stored.positions : {};
+    available.forEach(function (id) {
+        const storedPosition = storedPositions[id];
+        positions[id] = allowedPositions.has(storedPosition)
+            ? storedPosition : (id === 'kpi_cards' ? 'full' : 'auto');
+    });
+
+    const savedOrder = (stored && Array.isArray(stored.order)) ? stored.order : [];
+    const order = [];
+    savedOrder.concat(defaultOrder).forEach(function (id) {
+        if (typeof id === 'string' && available.has(id) && !order.includes(id)) {
+            order.push(id);
+        }
+    });
+
     const groupSelect = document.getElementById('dashChartCategory');
     const chartGroups = Array.from(document.querySelectorAll('[data-count-group]'));
     let financeMode = (stored && stored.financeMode === 'donut') ? 'donut' : 'stacked';
     let chosenGroup = (stored && typeof stored.chartGroup === 'string') ? stored.chartGroup : '';
-    if (groupSelect && Array.from(groupSelect.options).some(function (o) { return o.value === chosenGroup; })) {
-        groupSelect.value = chosenGroup;
-    }
+    if (groupSelect && Array.from(groupSelect.options).some(function (option) {
+        return option.value === chosenGroup;
+    })) groupSelect.value = chosenGroup;
     if (groupSelect) chosenGroup = groupSelect.value;
+
+    const flexible = document.getElementById('dashFlexibleLayout');
+    const legacy = document.querySelector('.dash-layout');
+    const compactViewport = window.matchMedia('(max-width: 970px)');
+    let previousCompact = compactViewport.matches;
+    let resizeTask = null;
 
     function save() {
         try {
@@ -1225,11 +1253,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 known: Array.from(known),
                 visible: Array.from(visible),
                 chartGroup: chosenGroup,
-                financeMode: financeMode
+                financeMode: financeMode,
+                order: order.slice(),
+                positions: positions
             }));
-            if (feedback) feedback.textContent = 'Layout preference saved in this browser.';
+            if (feedback) feedback.textContent = 'Dashboard layout saved for this account in this browser.';
         } catch (_) {
-            if (feedback) feedback.textContent = 'Changes applied; browser storage is unavailable.';
+            if (feedback) feedback.textContent = 'Layout updated; browser storage is unavailable.';
         }
     }
 
@@ -1245,33 +1275,104 @@ document.addEventListener('DOMContentLoaded', function () {
         if (donutButton) donutButton.setAttribute('aria-pressed', financeMode === 'donut' ? 'true' : 'false');
     }
 
-    function render() {
-        renderFinance();
-        targets.forEach(function (element, id) {
-            element.hidden = available.has(id) && !visible.has(id);
-        });
-        checkboxes.forEach(function (input) { input.checked = visible.has(input.value); });
+    function makeBand() {
+        const band = document.createElement('div');
+        band.className = 'dash-layout-band';
+        const left = document.createElement('div');
+        left.className = 'dash-fluid-column';
+        const right = document.createElement('div');
+        right.className = 'dash-fluid-column';
+        band.append(left, right);
+        flexible.appendChild(band);
+        return {band:band, left:left, right:right};
+    }
 
-        const empty = document.getElementById('dashAllSectionsHidden');
-        if (empty) {
-            empty.hidden = !Array.from(targets.values()).every(function (element) {
-                return element.hidden;
+    function mountFlexibleLayout() {
+        if (!flexible) return;
+        // Keep actual widget nodes, event listeners and live carousel state.
+        // No client-provided identifier is used to generate HTML or a route.
+        flexible.replaceChildren();
+        flexible.hidden = false;
+        let activeBand = null;
+        const narrow = compactViewport.matches;
+        order.forEach(function (id) {
+            const widget = targets.get(id);
+            if (!widget || !visible.has(id)) return;
+            widget.hidden = false;
+            const position = positions[id] || 'auto';
+
+            if (position === 'full') {
+                activeBand = null;
+                flexible.appendChild(widget);
+                return;
+            }
+            if (narrow) {
+                // Preserve the user's exact ordering on small screens.
+                activeBand = null;
+                flexible.appendChild(widget);
+                return;
+            }
+
+            if (!activeBand) activeBand = makeBand();
+            let column;
+            if (position === 'left') column = activeBand.left;
+            else if (position === 'right') column = activeBand.right;
+            else {
+                // Auto placement chooses the shortest current column, so
+                // a long panel does not strand the opposite side empty.
+                column = activeBand.left.offsetHeight <= activeBand.right.offsetHeight
+                    ? activeBand.left : activeBand.right;
+            }
+            column.appendChild(widget);
+        });
+        Array.from(flexible.children).forEach(function (node) {
+            if (!node.classList.contains('dash-layout-band')) return;
+            const columns = node.querySelectorAll('.dash-fluid-column');
+            if (columns.length === 2 && (!columns[0].children.length || !columns[1].children.length)) {
+                node.classList.add('is-single');
+            }
+        });
+        // Old stacks are only fallback markup for JavaScript-disabled clients.
+        if (legacy) legacy.hidden = true;
+    }
+
+    function renderChoices() {
+        if (choiceArea) {
+            order.forEach(function (id) {
+                const element = Array.from(choiceArea.children).find(function (node) {
+                    return node.dataset.choiceId === id;
+                });
+                if (element) choiceArea.appendChild(element);
             });
         }
+        checkboxes.forEach(function (input) {
+            input.checked = visible.has(input.value);
+        });
+        document.querySelectorAll('.dash-widget-placement').forEach(function (select) {
+            select.value = positions[select.dataset.widgetId] || 'auto';
+        });
+        document.querySelectorAll('.dash-widget-move').forEach(function (button) {
+            const index = order.indexOf(button.dataset.widgetId);
+            button.disabled = Number(button.dataset.move) < 0 ? index <= 0 : index >= order.length - 1;
+        });
+    }
 
-        const layout = document.querySelector('.dash-layout');
-        if (layout) {
-            const primary = layout.querySelector('.dash-primary-stack');
-            const side = layout.querySelector('.dash-side-stack');
-            const anyVisible = function (container) {
-                return container && Array.from(container.querySelectorAll('[data-dash-widget]'))
-                    .some(function (node) { return !node.hidden; });
-            };
-            layout.classList.toggle('is-one-column', !anyVisible(primary) || !anyVisible(side));
+    function render() {
+        renderFinance();
+        targets.forEach(function (widget, id) {
+            widget.hidden = !visible.has(id);
+        });
+        renderChoices();
+        mountFlexibleLayout();
+        const empty = document.getElementById('dashAllSectionsHidden');
+        if (empty) {
+            empty.hidden = !Array.from(targets.values()).every(function (node) {
+                return node.hidden;
+            });
         }
         if (groupSelect) {
-            chartGroups.forEach(function (element) {
-                element.hidden = element.dataset.countGroup !== groupSelect.value;
+            chartGroups.forEach(function (node) {
+                node.hidden = node.dataset.countGroup !== groupSelect.value;
             });
         }
     }
@@ -1293,17 +1394,48 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    const buttons = [
+    document.querySelectorAll('.dash-widget-placement').forEach(function (select) {
+        select.addEventListener('change', function () {
+            const id = select.dataset.widgetId;
+            if (!available.has(id) || !allowedPositions.has(select.value)) return;
+            positions[id] = select.value;
+            render();
+            save();
+        });
+    });
+
+    document.querySelectorAll('.dash-widget-move').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const id = button.dataset.widgetId;
+            const current = order.indexOf(id);
+            const target = current + Number(button.dataset.move);
+            if (current < 0 || target < 0 || target >= order.length) return;
+            [order[current], order[target]] = [order[target], order[current]];
+            render();
+            save();
+            // Restore keyboard focus after moving the customize row.
+            button.focus();
+        });
+    });
+
+    [
         ['dashWidgetShowAll', function () { available.forEach(function (id) { visible.add(id); }); }],
         ['dashWidgetHideAll', function () { available.forEach(function (id) { visible.delete(id); }); }],
         ['dashWidgetReset', function () {
             available.forEach(function (id) { visible.delete(id); });
             defaults.forEach(function (id) { visible.add(id); });
+            order.splice(0, order.length, ...defaultOrder);
+            available.forEach(function (id) {
+                positions[id] = id === 'kpi_cards' ? 'full' : 'auto';
+            });
         }]
-    ];
-    buttons.forEach(function (entry) {
+    ].forEach(function (entry) {
         const button = document.getElementById(entry[0]);
-        if (button) button.addEventListener('click', function () { entry[1](); render(); save(); });
+        if (button) button.addEventListener('click', function () {
+            entry[1]();
+            render();
+            save();
+        });
     });
 
     if (groupSelect) {
@@ -1323,6 +1455,15 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Reflow when width changes enough to alter column heights or the mobile
+    // breakpoint. Avoid duplicate widgets or losing hidden section preferences.
+    window.addEventListener('resize', function () {
+        if (resizeTask) window.clearTimeout(resizeTask);
+        resizeTask = window.setTimeout(function () {
+            previousCompact = compactViewport.matches;
+            mountFlexibleLayout();
+        }, 150);
+    });
     render();
 });
 </script>
