@@ -3,8 +3,26 @@
 Date: 2026-11-30
 Base: feature/d7-dashboard-fluid-layout-green-widgets
 Branch: feature/d8-dashboard-advanced-visualizations
-Status: GitHub source committed; structural JS/Blade inspection PASS.
-Windows PHP tests and browser UAT for D8 PENDING. Railway production unchanged.
+Status: D8 Windows automated QA PASS; screenshot-based Super Admin visual review PASS.
+Full live-role browser UAT is still PENDING. Railway production unchanged.
+
+## D8 owner checkpoint — 30 Nov 2026, ~22:44 WIB
+
+Reported from original local worktree, branch `feature/d8-dashboard-advanced-visualizations`:
+
+- `php -l app/Services/CrmDashboardVisualizations.php`: PASS.
+- `php -l app/Services/CrmDashboardViewData.php`: PASS.
+- `php -l tests/Unit/CrmDashboardVisualizationsTest.php`: PASS.
+- `php artisan test --filter=CrmDashboard`: **54 tests PASS, 226 assertions**, including 7 new visualization tests and all SQL-backed role/scope checks.
+- `php artisan view:cache`: PASS; `php artisan view:clear`: PASS.
+- `php artisan serve`: local dashboard GET requested successfully, with no visible exception in supplied log; service ticket and login/logout routes also requested.
+- Owner screenshot shows four new optional charts rendered as expected for Super Admin: Sales vertical bars (Customers 90, Active Leads 75, Opportunities 650), Operational Snapshot (Service Tickets 14, Deliveries In Transit 1, Low Stock 4), Invoice Collection Rate (59.3% paid) and the existing Finance Breakdown.
+- `My Workload Composition` is correctly not shown for a Super Admin with zero personal assignments; no fabricated donut segments.
+- The screenshot also indicates repeated metrics across KPI Library, top KPI cards, Operational Overview and Finance Breakdown, plus a zero-filled My Workload Overview. These are **UX refinement opportunities**, not observed backend exceptions.
+
+Acceptance interpretation: Automated D8 regression **PASS**; initial Super Admin visual review **PASS**. Browser UAT for all real custom and multi-role combinations, mobile widths, customizer persistence and direct authorization remains **PENDING**, so do not merge to Railway production yet.
+
+Recommended D9: audit default layout, reduce redundant KPI panels, smarter empty-state defaults, and review per-role preferred widgets. Do not add new charts before this UX pass.
 
 ## D7 owner evidence
 - php artisan test --filter=CrmDashboard: **47 tests PASS, 190 assertions**.
