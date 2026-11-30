@@ -62,6 +62,10 @@ The owner reviewed the dashboard with a restricted "William Only" custom role:
    is not authorized, instead of showing a misleading empty pane.
 6. An empty Action Center is now optional but hidden by default. A newly
    authorized, non-empty Action Center appears by default.
+   Recent Activities is likewise hidden by default when the user has the
+   page permission but no visible records, and can be re-added from Customize.
+7. The finance chart may be shown as Stacked or Donut; both use the same
+   authorized Paid/Outstanding ratio and never introduce a new data query.
 
 ## Files
 - app/Services/CrmDashboardPeriod.php
