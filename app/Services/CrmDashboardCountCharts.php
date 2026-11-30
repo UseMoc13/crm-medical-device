@@ -42,9 +42,10 @@ final class CrmDashboardCountCharts
 
     /**
      * @param array<string,array<string,mixed>> $metrics
+     * @param list<array<string,mixed>> $personal Only owner/assignee-scoped cards
      * @return array<string,array{label:string,caption:string,items:list<array{label:string,value:int,width:float}>}>
      */
-    public static function fromMetrics(array $metrics): array
+    public static function fromMetrics(array $metrics, array $personal = []): array
     {
         $groups = [];
         foreach (self::GROUPS as $name => $definition) {
@@ -74,6 +75,40 @@ final class CrmDashboardCountCharts
                 'items' => $items,
             ];
         }
+        // Optional personal comparison is based ONLY on prefiltered
+        // user_id owner/assignee counts. Never parse displayed strings.
+        $personalLabels = [
+            'personal.service_tickets' => 'My Service Tickets',
+            'personal.installations' => 'My Installations',
+            'personal.maintenance_schedules' => 'My Maintenance',
+            'personal.leads' => 'My Active Leads',
+            'personal.opportunities' => 'My Opportunities',
+            'personal.activities' => 'My Upcoming Activities',
+        ];
+        $personalItems = [];
+        foreach ($personal as $card) {
+            if (!is_array($card) || !isset($personalLabels[$card['key'] ?? ''])
+                || !is_int($card['count'] ?? null) || $card['count'] < 0) {
+                continue;
+            }
+            $personalItems[] = [
+                'label' => $personalLabels[$card['key']],
+                'value' => $card['count'],
+            ];
+        }
+        if ($personalItems !== []) {
+            $maxPersonal = max(1, ...array_column($personalItems, 'value'));
+            foreach ($personalItems as &$item) {
+                $item['width'] = round($item['value'] * 100 / $maxPersonal, 1);
+            }
+            unset($item);
+            $groups['personal'] = [
+                'label' => 'My Workload',
+                'caption' => 'Your own assigned/owned counts. Zero means no matching active personal assignments.',
+                'items' => $personalItems,
+            ];
+        }
+
         return $groups;
     }
 }
