@@ -38,7 +38,7 @@ Security/release validation, not more widgets. Dashboard D1–D9 now has permiss
 
 - Checks dashboard/login/logout route names and HTTP verbs.
 - Checks important dashboard links remain registered and classified as managed.
-- Checks Delivery, Installation, Service Ticket and Maintenance status routes remain PATCH with managed permissions, preventing POST/PATCH regressions.
+- Checks the backend Delivery, Installation, Service Ticket and Maintenance status routes remain PATCH with managed permissions. UI forms and JavaScript must still be verified separately to submit PATCH rather than POST.
 
 ### Test isolation
 
@@ -86,6 +86,7 @@ No migrations/seeding. Do not bypass the SQLite test safety guard if a test fail
 Note: role labels alone do NOT determine effective rights; compare all actual grants and scopes.
 
 Additional manual checks:
+- Open each status workflow form in the browser and actually submit its status action. Confirm the method spoofing/request is PATCH and no MethodNotAllowedHttpException is raised.
 - Use Recommended, Show All, Hide All, position Auto/Left/Right/Full, Move Up/Down, refresh. Cross-login browser preferences stay per account.
 - Try 1440px/1024px/375px viewports and keyboard focus.
 - Invoice period changes only invoice-date KPI values; current snapshot metrics stay unchanged.
