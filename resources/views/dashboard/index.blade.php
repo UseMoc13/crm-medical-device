@@ -36,37 +36,71 @@
 {{-- D1: Single permission-adaptive workspace, regardless of role names. --}}
 <div class="dash-layout">
     <div class="dash-primary-stack">
-        <section class="card" aria-labelledby="dash-my-work-title">
+        {{-- D4: Operational alerts and personal assignments share one Action Center.
+             No alerts means "not visible or zero", NOT proof of no company-wide issues. --}}
+        <section class="card" aria-labelledby="dash-action-center-title">
             <div class="card-head">
-                <h3 id="dash-my-work-title">My Work</h3>
-                <span class="dash-section-subtitle">Assigned or owned by you</span>
+                <h3 id="dash-action-center-title">Action Center</h3>
+                <span class="dash-section-subtitle">Alerts and your assigned work</span>
             </div>
-            <div class="card-body">
-                @forelse($dashboardWork as $item)
-                    <a class="dash-work-item" href="{{ route($item['route'], $item['record_id']) }}">
-                        <span class="dash-work-main">
-                            <strong>{{ $item['title'] }}</strong>
-                            <span class="dash-work-meta">
-                                <small>{{ $item['kind'] }}</small>
-                                @if(($item['display_date'] ?? '') !== '')
-                                    <small>{{ $item['date_label'] }}: {{ $item['display_date'] }}</small>
-                                @endif
-                            </span>
-                        </span>
-                        <span class="dash-work-badges">
-                            @if(($item['priority'] ?? '') !== '')
-                                <span class="dash-work-priority">{{ ucfirst($item['priority']) }}</span>
-                            @endif
-                            @if($item['status'] !== '')
-                                <span class="dash-work-status">{{ str_replace('_', ' ', $item['status']) }}</span>
-                            @endif
-                        </span>
-                    </a>
-                @empty
-                    <div class="empty">
-                        There are no active tasks assigned directly to this account. Review the operational indicators or use Quick Actions to open authorized modules.
+            <div class="card-body dash-action-center">
+                @if(!empty($dashboardAlerts))
+                    <div class="dash-action-group" role="group" aria-labelledby="dash-alerts-title">
+                        <div class="dash-action-group-head">
+                            <h4 id="dash-alerts-title">Priority Alerts</h4>
+                            <small>Based on accessible CRM metrics</small>
+                        </div>
+                        <div class="dash-alert-list">
+                            @foreach($dashboardAlerts as $alert)
+                                <a href="{{ route($alert['route']) }}"
+                                   class="dash-alert-link dash-alert-{{ $alert['severity'] }}">
+                                    <span class="dash-alert-indicator" aria-hidden="true">!</span>
+                                    <span class="dash-alert-content">
+                                        <strong>{{ $alert['label'] }}</strong>
+                                        <small>{{ $alert['detail'] }}</small>
+                                    </span>
+                                    <span class="dash-alert-value">{{ $alert['value'] }}</span>
+                                    <span class="dash-alert-arrow" aria-hidden="true">›</span>
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
-                @endforelse
+                @endif
+
+                @if(!empty($dashboardWork))
+                    <div class="dash-action-group" role="group" aria-labelledby="dash-my-work-title">
+                        <div class="dash-action-group-head">
+                            <h4 id="dash-my-work-title">My Work</h4>
+                            <small>Assigned or owned by you</small>
+                        </div>
+                        @foreach($dashboardWork as $item)
+                            <a class="dash-work-item" href="{{ route($item['route'], $item['record_id']) }}">
+                                <span class="dash-work-main">
+                                    <strong>{{ $item['title'] }}</strong>
+                                    <span class="dash-work-meta">
+                                        <small>{{ $item['kind'] }}</small>
+                                        @if(($item['display_date'] ?? '') !== '')
+                                            <small>{{ $item['date_label'] }}: {{ $item['display_date'] }}</small>
+                                        @endif
+                                    </span>
+                                </span>
+                                <span class="dash-work-badges">
+                                    @if(($item['priority'] ?? '') !== '')
+                                        <span class="dash-work-priority">{{ ucfirst($item['priority']) }}</span>
+                                    @endif
+                                    @if($item['status'] !== '')
+                                        <span class="dash-work-status">{{ str_replace('_', ' ', $item['status']) }}</span>
+                                    @endif
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                @elseif(empty($dashboardAlerts))
+                    <div class="empty">
+                        No personal tasks or accessible priority alerts to display.
+                        Use Quick Actions to open your authorized modules.
+                    </div>
+                @endif
             </div>
         </section>
 
@@ -539,6 +573,30 @@
     .dash-a763-metric-value { color:#17284f; font-size:20px; font-weight:700; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
     .dash-a763-metric-hint { color:#7e899b; font-size:11px; line-height:1.5; }
     @media (max-width:640px) { .dash-a763-sales { grid-template-columns:1fr; } }
+
+    /* D4 Action Center: compact operational indicators; no new data fetches. */
+    .dash-action-center { display:flex; flex-direction:column; gap:16px; }
+    .dash-action-group + .dash-action-group { border-top:1px solid #e5e9f0; padding-top:16px; }
+    .dash-action-group-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
+    .dash-action-group-head h4 { font-size:12px; color:#17284f; margin:0; }
+    .dash-action-group-head small { font-size:11px; color:#64748b; }
+    .dash-alert-list { display:flex; flex-direction:column; gap:9px; }
+    .dash-alert-link { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid #e5e9f0; background:#fcfdfe; border-radius:10px; text-decoration:none; color:#17284f; min-width:0; }
+    .dash-alert-link:hover { border-color:#2ba7a0; background:#f6fbfa; }
+    .dash-alert-link:focus-visible { outline:2px solid #2ba7a0; outline-offset:2px; }
+    .dash-alert-indicator { flex:0 0 23px; width:23px; height:23px; display:grid; place-items:center; border-radius:50%; background:#fff1db; color:#99610b; font-weight:800; font-size:12px; }
+    .dash-alert-urgent .dash-alert-indicator { background:#fff0ef; color:#b13e3e; }
+    .dash-alert-content { display:flex; flex:1; flex-direction:column; gap:4px; min-width:0; }
+    .dash-alert-content strong { font-size:12px; line-height:1.4; }
+    .dash-alert-content small { color:#64748b; line-height:1.4; font-size:11px; }
+    .dash-alert-value { flex:0 1 auto; min-width:0; color:#17284f; font-size:14px; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .dash-alert-arrow { font-size:18px; color:#64748b; }
+    @media (max-width:590px) {
+        .dash-action-group-head { align-items:flex-start; flex-direction:column; gap:3px; }
+        .dash-alert-link { flex-wrap:wrap; }
+        .dash-alert-content { min-width:calc(100% - 45px); }
+        .dash-alert-value { margin-left:33px; }
+    }
 
     /* D3: concise, accessible task context without cross-module joins. */
     .dash-work-meta { display:flex; flex-wrap:wrap; gap:5px 12px; color:#76869a; }
