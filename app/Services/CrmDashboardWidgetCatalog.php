@@ -32,6 +32,7 @@ final class CrmDashboardWidgetCatalog
 
     private const QUICK_LINKS = [
         ['New Activity', 'activities.create'],
+        ['Activities', 'activities.index'],
         ['New Lead', 'leads.create'],
         ['New Opportunity', 'opportunities.create'],
         ['New Quotation', 'quotations.create'],
