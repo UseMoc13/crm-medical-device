@@ -36,7 +36,7 @@
     <div class="dash-customize-intro">
         <div>
             <strong>Choose dashboard sections</strong>
-            <p>Show or hide available widgets. Your choices are saved for this account in this browser.</p>
+            <p>Show, hide, move, and resize sections. Your layout is remembered for this account in this browser.</p>
         </div>
         <div class="dash-customize-tools">
             <button type="button" id="dashWidgetShowAll">Show all</button>
@@ -46,19 +46,39 @@
     </div>
     <div class="dash-customize-choices" aria-label="Available dashboard sections">
         @foreach($dashboardWidgetOptions as $id => $option)
-            <label class="dash-widget-choice">
-                <input type="checkbox" class="dash-widget-checkbox" value="{{ $id }}"
-                       data-default-visible="{{ $option['default'] ? '1' : '0' }}">
-                <span>
-                    <strong>{{ $option['label'] }}</strong>
-                    <small>{{ $option['description'] }}</small>
-                </span>
-            </label>
+            <div class="dash-widget-choice" data-choice-id="{{ $id }}">
+                <label class="dash-widget-choice-main" for="dashChoice_{{ $id }}">
+                    <input id="dashChoice_{{ $id }}" type="checkbox" class="dash-widget-checkbox" value="{{ $id }}"
+                           data-default-visible="{{ $option['default'] ? '1' : '0' }}">
+                    <span>
+                        <strong>{{ $option['label'] }}</strong>
+                        <small>{{ $option['description'] }}</small>
+                    </span>
+                </label>
+                <div class="dash-widget-placement-tools">
+                    <label for="dashPlacement_{{ $id }}" class="dash-placement-label">Position</label>
+                    <select id="dashPlacement_{{ $id }}" class="dash-widget-placement" data-widget-id="{{ $id }}"
+                            aria-label="Position for {{ $option['label'] }}">
+                        <option value="auto">Auto</option>
+                        <option value="left">Left</option>
+                        <option value="right">Right</option>
+                        <option value="full" @selected($id === 'kpi_cards')>Full width</option>
+                    </select>
+                    <button type="button" class="dash-widget-move" data-move="-1" data-widget-id="{{ $id }}"
+                            aria-label="Move {{ $option['label'] }} up" title="Move up">↑</button>
+                    <button type="button" class="dash-widget-move" data-move="1" data-widget-id="{{ $id }}"
+                            aria-label="Move {{ $option['label'] }} down" title="Move down">↓</button>
+                </div>
+            </div>
         @endforeach
     </div>
     <p id="dashCustomizeFeedback" class="dash-customize-feedback" role="status" aria-live="polite"></p>
 </div>
 
+
+{{-- Progressive enhancement: old columns remain functional if JS is disabled.
+     D7 moves authorized widgets into this flexible layout, preserving DOM nodes. --}}
+<div id="dashFlexibleLayout" class="dash-flexible-layout" hidden aria-label="Personalized dashboard layout"></div>
 
 {{-- D1: Cards are built from permitted personal work or explicitly scoped metrics. --}}
 @if(!empty($dashboardKpis))
@@ -168,6 +188,63 @@
                 @endif
             </div>
         </section>
+
+        @if(!empty($dashboardPersonalBreakdown))
+            <section class="card dash-widget" data-dash-widget="workload_overview" aria-labelledby="dash-workload-title">
+                <div class="card-head">
+                    <h3 id="dash-workload-title">My Workload Overview</h3>
+                    <span class="dash-section-subtitle">Owned and assigned to this account</span>
+                </div>
+                <div class="card-body">
+                    <div class="dash-workload-list">
+                        @foreach($dashboardPersonalBreakdown as $personal)
+                            <a class="dash-workload-item" href="{{ route($personal['route']) }}">
+                                <span>{{ $personal['label'] }}</span>
+                                <strong>{{ $personal['value'] }}</strong>
+                            </a>
+                        @endforeach
+                    </div>
+                    <p class="dash-secondary-note">Personal counts only. They do not include other users' assignments.</p>
+                </div>
+            </section>
+        @endif
+
+        @if(!empty($dashboardModuleDirectory))
+            <section class="card dash-widget" data-dash-widget="module_directory" aria-labelledby="dash-modules-title">
+                <div class="card-head">
+                    <h3 id="dash-modules-title">Module Directory</h3>
+                    <span class="dash-section-subtitle">All available authorized shortcuts</span>
+                </div>
+                <div class="card-body">
+                    <nav class="dash-module-list" aria-label="Permitted CRM modules">
+                        @foreach($dashboardModuleDirectory as $module)
+                            <a href="{{ route($module['route']) }}" class="dash-module-link">
+                                {{ $module['label'] }} <span aria-hidden="true">›</span>
+                            </a>
+                        @endforeach
+                    </nav>
+                </div>
+            </section>
+        @endif
+
+        @if(!empty($dashboardAllKpis))
+            <section class="card dash-widget" data-dash-widget="all_kpis" aria-labelledby="dash-library-title">
+                <div class="card-head">
+                    <h3 id="dash-library-title">KPI Library</h3>
+                    <span class="dash-section-subtitle">All scoped and personal metrics available to you</span>
+                </div>
+                <div class="card-body">
+                    <div class="dash-library-grid">
+                        @foreach($dashboardAllKpis as $metric)
+                            <a href="{{ route($metric['route']) }}" class="dash-library-item">
+                                <span>{{ $metric['label'] }}</span>
+                                <strong>{{ $metric['value'] }}</strong>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
 
         @if(!empty($dashboardFinance))
             <section class="card dash-widget" data-dash-widget="finance_chart" aria-labelledby="dash-finance-title">
