@@ -3,7 +3,7 @@
 Date: 2026-11-30
 Base: feature/d9-dashboard-smart-defaults-ux
 Branch: feature/d10-dashboard-http-authorization-release-qa
-State: D10 owner Windows automated QA PASS (2026-11-30 23:11 WIB). Real cross-role browser UAT and release approval PENDING.
+State: D10 full Windows automated regression PASS, 76/76 tests and 373 assertions (2026-11-30). Real cross-role browser UAT remains PENDING. Owner requested direct source merge into release/crm-railway-review.
 Railway production, original Postgres and PostgresReview are UNCHANGED.
 
 ## D10 owner QA checkpoint — 2026-11-30 23:11 WIB
@@ -39,6 +39,19 @@ Run in the original development worktree after fetching this fix:
     php artisan test
 
 If the entire suite passes, this closes the automated full-suite gate but NOT cross-role browser UAT, data-scope/manual route checks, or supervisor-approved deployment.
+
+## Full suite PASS and owner-requested source merge checkpoint — 2026-11-30
+
+After repairing the stale Laravel default guest/200 expectation in `tests/Feature/ExampleTest.php`, owner executed in the original development worktree:
+
+- `php -l tests/Feature/ExampleTest.php`: **PASS**.
+- `php artisan test --filter=ExampleTest`: **2 tests PASS, 3 assertions**.
+- `php artisan test`: **76 tests PASS, 373 assertions**, duration **1.42s**; no test failures.
+- No schema migration or seeder was required.
+
+Pre-merge GitHub comparison `release/crm-railway-review...feature/d10-dashboard-http-authorization-release-qa`: release is ancestor, **97 commits ahead, 0 behind, 34 changed files** before adding this checkpoint. No migrations, seeders, route definitions, or authorization middleware were changed by the dashboard feature range.
+
+Owner specifically requested merging the completed D1–D10 dashboard source to `release/crm-railway-review`, while earlier release gates identified **actual cross-role browser UAT and Railway runtime smoke tests** as still pending. A source merge is not equivalent to those acceptances. If Railway monitors the release branch, a successful push may trigger a deployment; verify its deployment status and do not run migrations/seeders unnecessarily.
 
 ## D9 owner acceptance evidence
 
