@@ -36,12 +36,12 @@
     <div class="dash-customize-intro">
         <div>
             <strong>Choose dashboard sections</strong>
-            <p>Show, hide, move, and resize sections. Your layout is remembered for this account in this browser.</p>
+            <p>Choose your sections and their positions. Recommended defaults follow your current permissions and active work; your own saved layout stays unchanged until you reset it.</p>
         </div>
         <div class="dash-customize-tools">
             <button type="button" id="dashWidgetShowAll">Show all</button>
             <button type="button" id="dashWidgetHideAll">Hide all</button>
-            <button type="button" id="dashWidgetReset">Reset</button>
+            <button type="button" id="dashWidgetReset" title="Restore the recommended sections, positions, and order">Use Recommended</button>
         </div>
     </div>
     <div class="dash-customize-choices" aria-label="Available dashboard sections">
@@ -53,6 +53,9 @@
                     <span>
                         <strong>{{ $option['label'] }}</strong>
                         <small>{{ $option['description'] }}</small>
+                        @if($option['default'])
+                            <small class="dash-recommended-label">Recommended</small>
+                        @endif
                     </span>
                 </label>
                 <div class="dash-widget-placement-tools">
@@ -1372,6 +1375,9 @@
     @media(prefers-reduced-motion:reduce) {
         .dash-vertical-fill { transition:none; }
     }
+    /* D9 — Compact recommended layout guidance. */
+    .dash-recommended-label { display:inline-flex; align-items:center; align-self:flex-start;
+        font-size:10px; font-weight:700; color:#15966f; line-height:1.35; }
 </style>
 
 <script>
