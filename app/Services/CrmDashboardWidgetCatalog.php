@@ -105,19 +105,22 @@ final class CrmDashboardWidgetCatalog
                 continue;
             }
             $value = null;
+            $active = false;
             if (($metric['unit'] ?? null) === 'count'
                 && is_int($metric['value'] ?? null) && $metric['value'] >= 0) {
                 $value = number_format($metric['value'], 0, ',', '.');
+                $active = $metric['value'] > 0;
             } elseif (($metric['unit'] ?? null) === 'IDR' && is_string($metric['value'] ?? null)) {
                 $formatted = CrmDashboardViewData::formatDecimalIdr($metric['value']);
                 if ($formatted !== null) {
                     $value = 'Rp ' . $formatted;
+                    $active = preg_match('/^-?0+(?:\.0+)?$/D', $metric['value']) !== 1;
                 }
             }
             if ($value === null) {
                 continue;
             }
-            $cards[] = compact('label', 'value', 'hint', 'route', 'family')
+            $cards[] = compact('label', 'value', 'hint', 'route', 'family', 'active')
                 + ['key' => $id];
             if (count($cards) >= max(0, $limit)) {
                 break;
