@@ -20,7 +20,7 @@ final class CrmDashboardAlerts
     private const ALERTS = [
         'invoices.overdue' => [
             'label' => 'Overdue invoices',
-            'detail' => 'Sent invoices past due date, within this year\'s invoice period.',
+            'detail' => 'Sent invoices past due date within your selected invoice-date period.',
             'route' => 'invoices.index',
             'unit' => 'IDR',
             'severity' => 'urgent',
