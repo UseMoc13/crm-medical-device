@@ -115,6 +115,7 @@ final class CrmDashboardWorkQuery
                 'key' => 'personal.' . $table,
                 'label' => $config['kpi'],
                 'value' => number_format($count, 0, ',', '.'),
+                'count' => (int) $count,
                 'active' => $count > 0,
                 'hint' => 'Assigned to you',
                 'route' => str_replace('.show', '.index', $config['route']),
