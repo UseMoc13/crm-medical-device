@@ -56,6 +56,7 @@ final class CrmDashboardViewData
         // independently passes the managed-route permission policy.
         $alerts = $this->alerts->forUser($actor, $metrics);
         $finance = CrmDashboardFinanceVisual::fromMetrics($metrics);
+        $recentActivities = $this->recentActivities($actor);
         $charts = CrmDashboardCountCharts::fromMetrics($metrics, $work['kpis']);
         $hasPositiveCharts = false;
         foreach ($charts as $group) {
@@ -88,7 +89,7 @@ final class CrmDashboardViewData
             'operational_overview' => ['Operational Overview', 'Additional available KPI values', $cards['salesCards'] !== [], false],
             'announcements' => ['Latest Announcements', 'Published company announcements', true, true],
             'recent_activities' => ['Recent Activities', 'Activity entries in your permitted scope',
-                $this->widgets->routeAllowed($actor, 'activities.index'), true],
+                $this->widgets->routeAllowed($actor, 'activities.index'), $recentActivities->isNotEmpty()],
         ] as $id => [$label, $description, $available, $default]) {
             if ($available) {
                 $widgetOptions[$id] = compact('label', 'description', 'default');
@@ -109,7 +110,7 @@ final class CrmDashboardViewData
             'stats' => $cards['stats'],
             'statHints' => $cards['statHints'],
             'salesCards' => $cards['salesCards'],
-            'recentActivities' => $this->recentActivities($actor),
+            'recentActivities' => $recentActivities,
         ];
     }
 
