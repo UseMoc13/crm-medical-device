@@ -344,6 +344,118 @@
             </section>
         @endif
 
+        {{-- D8: Each optional chart uses only the authorized/scoped view model. --}}
+        @if(isset($dashboardVisualizations['sales_comparison']))
+            <section class="card dash-widget" data-dash-widget="sales_comparison" aria-labelledby="dash-sales-bars-title">
+                <div class="card-head">
+                    <h3 id="dash-sales-bars-title">Customer & Sales Comparison</h3>
+                    <span class="dash-section-subtitle">Current accessible counts</span>
+                </div>
+                <div class="card-body">
+                    <div class="dash-vertical-bars" role="list" aria-label="Customer and sales count comparison">
+                        @foreach($dashboardVisualizations['sales_comparison']['items'] as $item)
+                            <div class="dash-vertical-item" role="listitem"
+                                 aria-label="{{ $item['label'] }}: {{ number_format($item['value'], 0, ',', '.') }}">
+                                <strong>{{ number_format($item['value'], 0, ',', '.') }}</strong>
+                                <div class="dash-vertical-track" aria-hidden="true">
+                                    <div class="dash-vertical-fill" style="height: {{ number_format($item['height'], 1, '.', '') }}%"></div>
+                                </div>
+                                <span>{{ $item['label'] }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="dash-chart-note">{{ $dashboardVisualizations['sales_comparison']['caption'] }} Bar heights are relative to the largest value shown.</p>
+                </div>
+            </section>
+        @endif
+
+        @if(isset($dashboardVisualizations['operations_comparison']))
+            <section class="card dash-widget" data-dash-widget="operations_comparison" aria-labelledby="dash-operations-dot-title">
+                <div class="card-head">
+                    <h3 id="dash-operations-dot-title">Operational Snapshot</h3>
+                    <span class="dash-section-subtitle">Comparative indicators</span>
+                </div>
+                <div class="card-body">
+                    <div class="dash-operations-dots" role="list" aria-label="Operational indicator dot chart">
+                        @foreach($dashboardVisualizations['operations_comparison']['items'] as $item)
+                            <div class="dash-operations-dot-row" role="listitem"
+                                 aria-label="{{ $item['label'] }}: {{ number_format($item['value'], 0, ',', '.') }}">
+                                <div class="dash-operations-dot-heading">
+                                    <span>{{ $item['label'] }}</span>
+                                    <strong>{{ number_format($item['value'], 0, ',', '.') }}</strong>
+                                </div>
+                                <div class="dash-dot-track" aria-hidden="true">
+                                    <div class="dash-dot-progress" style="width: {{ number_format($item['height'], 1, '.', '') }}%">
+                                        <span class="dash-dot-marker"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="dash-chart-note">{{ $dashboardVisualizations['operations_comparison']['caption'] }} Dot positions are relative to the largest count displayed.</p>
+                </div>
+            </section>
+        @endif
+
+        @if(isset($dashboardVisualizations['workload_donut']))
+            <section class="card dash-widget" data-dash-widget="workload_donut" aria-labelledby="dash-workload-donut-title">
+                <div class="card-head">
+                    <h3 id="dash-workload-donut-title">My Workload Composition</h3>
+                    <span class="dash-section-subtitle">Only your assigned work</span>
+                </div>
+                <div class="card-body">
+                    <div class="dash-workload-visual">
+                        <div class="dash-workload-donut"
+                             style="background: {{ $dashboardVisualizations['workload_donut']['gradient'] }}"
+                             role="img"
+                             aria-label="{{ number_format($dashboardVisualizations['workload_donut']['total'], 0, ',', '.') }} total personal assignments distributed across work types">
+                            <div class="dash-workload-donut-center">
+                                <strong>{{ number_format($dashboardVisualizations['workload_donut']['total'], 0, ',', '.') }}</strong>
+                                <small>Assignments</small>
+                            </div>
+                        </div>
+                        <div class="dash-workload-legend">
+                            @foreach($dashboardVisualizations['workload_donut']['items'] as $item)
+                                <div class="dash-workload-legend-item">
+                                    <span class="dash-workload-legend-color" style="background-color: {{ $item['color'] }}" aria-hidden="true"></span>
+                                    <span>{{ $item['label'] }}</span>
+                                    <strong>{{ $item['count'] }} ({{ number_format($item['percent'], 1, ',', '.') }}%)</strong>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                    <p class="dash-chart-note">{{ $dashboardVisualizations['workload_donut']['caption'] }}</p>
+                </div>
+            </section>
+        @endif
+
+        @if(isset($dashboardVisualizations['collection_gauge']))
+            <section class="card dash-widget" data-dash-widget="collection_gauge" aria-labelledby="dash-collection-title">
+                <div class="card-head">
+                    <h3 id="dash-collection-title">Invoice Collection Rate</h3>
+                    <span class="dash-section-subtitle">{{ $dashboardPeriod['label'] }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="dash-collection-visual">
+                        <div class="dash-collection-gauge"
+                             style="--dash-gauge-percent: {{ number_format($dashboardVisualizations['collection_gauge']['percent'], 1, '.', '') }}%"
+                             role="img"
+                             aria-label="{{ number_format($dashboardVisualizations['collection_gauge']['percent'], 1, ',', '.') }} percent of invoiced value paid">
+                            <div class="dash-collection-gauge-center">
+                                <strong>{{ number_format($dashboardVisualizations['collection_gauge']['percent'], 1, ',', '.') }}%</strong>
+                                <small>Paid</small>
+                            </div>
+                        </div>
+                        <div class="dash-collection-totals">
+                            <div><small>Paid amount</small><strong>{{ $dashboardVisualizations['collection_gauge']['paid'] }}</strong></div>
+                            <div><small>Total invoiced</small><strong>{{ $dashboardVisualizations['collection_gauge']['invoiced'] }}</strong></div>
+                        </div>
+                    </div>
+                    <p class="dash-chart-note">{{ $dashboardVisualizations['collection_gauge']['caption'] }}</p>
+                </div>
+            </section>
+        @endif
+
         @if(!empty($salesCards))
             <section class="card dash-widget" data-dash-widget="operational_overview" aria-labelledby="dash-overview-title">
                 <div class="card-head"><h3 id="dash-overview-title">Operational Overview</h3></div>
