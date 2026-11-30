@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,13 @@ final class CrmDashboardViewData
             throw new AuthenticationException('Sign in before opening the CRM dashboard.');
         }
 
-        $metrics = $this->kpis->run()['metrics'];
+        // The period selector changes invoice-date metrics only. Snapshot
+        // counts are still computed as of today in CrmScopedKpiQuery.
+        $period = CrmDashboardPeriod::resolve(request()->query('invoice_period'));
+        $metrics = $this->kpis->run(
+            CarbonImmutable::parse($period['from']),
+            CarbonImmutable::parse($period['to'])
+        )['metrics'];
         $cards = self::present($metrics); // Preserve the pre-D1 presentation contract.
         $work = $this->work->forUser($actor);
 
@@ -48,23 +55,46 @@ final class CrmDashboardViewData
         // D4 alerts use the same scoped metric result. Each destination
         // independently passes the managed-route permission policy.
         $alerts = $this->alerts->forUser($actor, $metrics);
-
-        // Actionable alerts first, then assigned work, then KPI routes. The
-        // widget catalog rechecks the actual permission for every shortcut.
-        $priorityRoutes = array_merge(
+        $finance = CrmDashboardFinanceVisual::fromMetrics($metrics);
+        $charts = CrmDashboardCountCharts::fromMetrics($metrics);
+        $links = $this->widgets->quickLinks($actor, 6, array_merge(
             array_column($alerts, 'route'),
             array_map(
                 static fn (array $item): string => str_replace('.show', '.index', $item['route']),
                 $work['items']
             ),
             array_column($dashboardKpis, 'route')
-        );
+        ));
+
+        // Available layout controls are computed on the server from the same
+        // authorization decisions. Client preferences cannot add permissions.
+        $widgetOptions = [];
+        foreach ([
+            'kpi_cards' => ['Key Indicators', 'Four prioritized KPIs', $dashboardKpis !== [], true],
+            'action_center' => ['Action Center', 'Alerts and personal assignments', true, true],
+            'quick_actions' => ['Quick Actions', 'Permitted navigation shortcuts', $links !== [], true],
+            'count_chart' => ['Metrics Chart', 'Current scoped count comparisons', $charts !== [], true],
+            'finance_chart' => ['Finance Chart', 'Paid versus outstanding invoices', $finance !== null, true],
+            'operational_overview' => ['Operational Overview', 'Additional available KPI values', $cards['salesCards'] !== [], false],
+            'announcements' => ['Latest Announcements', 'Published company announcements', true, true],
+            'recent_activities' => ['Recent Activities', 'Activity entries in your permitted scope',
+                $this->widgets->routeAllowed($actor, 'activities.index'), true],
+        ] as $id => [$label, $description, $available, $default]) {
+            if ($available) {
+                $widgetOptions[$id] = compact('label', 'description', 'default');
+            }
+        }
+
 
         return [
             'dashboardKpis' => $dashboardKpis,
-            'dashboardLinks' => $this->widgets->quickLinks($actor, 6, $priorityRoutes),
+            'dashboardLinks' => $links,
             'dashboardAlerts' => $alerts,
-            'dashboardFinance' => CrmDashboardFinanceVisual::fromMetrics($metrics),
+            'dashboardFinance' => $finance,
+            'dashboardPeriod' => $period,
+            'dashboardFinanceFilter' => ($metrics['invoices.invoiced']['status'] ?? '') === 'visible',
+            'dashboardCountCharts' => $charts,
+            'dashboardWidgetOptions' => $widgetOptions,
             'dashboardWork' => $work['items'],
             'stats' => $cards['stats'],
             'statHints' => $cards['statHints'],
