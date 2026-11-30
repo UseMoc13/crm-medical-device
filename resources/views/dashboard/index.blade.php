@@ -780,6 +780,65 @@
     @media (max-width:950px) { .dash-layout { grid-template-columns:minmax(0,1fr); } }
     @media (max-width:560px) { .dash-kpi-grid,.dash-quick-grid { grid-template-columns:1fr; } .dash-work-item { align-items:flex-start; flex-direction:column; } .dash-kpi-value { font-size:24px; } }
     @media (prefers-reduced-motion:reduce) { .dash-kpi-card { transition:none; } }
+
+    /* D6: Account-specific, browser-local dashboard customization. */
+    .dash-widget[hidden], .dash-customize-panel[hidden], .dash-count-group[hidden], .dash-all-hidden[hidden] {
+        display:none !important;
+    }
+    .dash-head-controls { display:flex; align-items:flex-end; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+    .dash-period-form { display:flex; align-items:flex-end; gap:7px; flex-wrap:wrap; }
+    .dash-period-form label { font-size:11px; font-weight:600; color:#64748b; align-self:center; }
+    .dash-period-form select,.dash-chart-selector-label select {
+        background:#fff; color:#17284f; border:1px solid #d7e1eb; padding:9px 10px;
+        border-radius:9px; font:inherit; font-size:12px; min-height:36px;
+    }
+    .dash-head-button { min-height:36px; padding:8px 13px; background:#fff; border:1px solid #d7e1eb;
+        border-radius:9px; color:#17284f; cursor:pointer; font:inherit; font-size:12px; font-weight:650; }
+    .dash-head-button:hover,.dash-head-button:focus-visible { border-color:#2ba7a0; background:#f3fbf9; }
+    .dash-customize-toggle { background:#172b50; color:#fff; border-color:#172b50; }
+    .dash-customize-toggle:hover,.dash-customize-toggle:focus-visible { background:#23436b; color:#fff; }
+    .dash-customize-panel { margin:0 0 18px; padding:17px; border:1px solid #d9e5ed; background:#fff;
+        border-radius:12px; box-shadow:0 8px 24px rgba(23,40,79,.05); }
+    .dash-customize-intro { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px; }
+    .dash-customize-intro strong { color:#17284f; font-size:13px; }
+    .dash-customize-intro p { color:#64748b; font-size:11px; margin:5px 0 0; }
+    .dash-customize-tools { display:flex; flex-wrap:wrap; gap:6px; }
+    .dash-customize-tools button { border:1px solid #d9e2eb; padding:7px 10px; border-radius:8px; background:#f9fbfd;
+        font-size:11px; color:#17284f; cursor:pointer; }
+    .dash-customize-tools button:hover { border-color:#2ba7a0; }
+    .dash-customize-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .dash-widget-choice { display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;
+        border:1px solid #e3eaf1; border-radius:9px; background:#fbfcfe; padding:10px; }
+    .dash-widget-choice:focus-within { border-color:#2ba7a0; box-shadow:0 0 0 2px rgba(43,167,160,.12); }
+    .dash-widget-choice input { accent-color:#168c79; width:16px; height:16px; flex:0 0 auto; }
+    .dash-widget-choice span { display:flex; flex-direction:column; min-width:0; gap:3px; }
+    .dash-widget-choice strong { font-size:12px; color:#17284f; }
+    .dash-widget-choice small { font-size:10px; color:#64748b; line-height:1.4; }
+    .dash-customize-feedback { font-size:11px; color:#238367; margin:11px 0 0; min-height:1.3em; }
+    .dash-all-hidden { padding:20px; margin-top:14px; text-align:center; font-size:12px; color:#64748b; }
+    .dash-chart-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+    .dash-chart-selector-label { display:flex; align-items:center; gap:7px; color:#64748b; font-size:11px; }
+    .dash-count-bar-list { display:flex; flex-direction:column; gap:15px; }
+    .dash-count-row-label { display:flex; justify-content:space-between; gap:8px; font-size:12px; color:#51627d; margin-bottom:6px; }
+    .dash-count-row-label strong { color:#17284f; font-variant-numeric:tabular-nums; }
+    .dash-count-track { height:12px; background:#eaf0f4; border-radius:10px; overflow:hidden; }
+    .dash-count-fill { height:100%; border-radius:10px; background:linear-gradient(90deg,#195684,#21a48d); }
+    .dash-chart-note { font-size:11px; color:#7c8ca1; line-height:1.55; margin:14px 0 0; }
+    .dash-layout.is-one-column { grid-template-columns:minmax(0,1fr); }
+    .dash-layout.is-one-column .dash-primary-stack,
+    .dash-layout.is-one-column .dash-side-stack { max-width:none; }
+    .dash-head-button:focus-visible,.dash-period-form select:focus-visible,
+    .dash-chart-selector-label select:focus-visible,.dash-customize-tools button:focus-visible {
+        outline:2px solid #2ba7a0; outline-offset:2px;
+    }
+    @media(max-width:1150px) { .dash-customize-choices { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:760px) { .dash-customize-choices { grid-template-columns:1fr; } .dash-head-controls { justify-content:flex-start; } }
+    @media(max-width:560px) {
+        .dash-period-form { width:100%; }
+        .dash-period-form select { flex:1; }
+        .dash-customize-toggle { flex:1; }
+        .dash-chart-header { align-items:flex-start; }
+    }
 </style>
 
 <script>
@@ -903,6 +962,137 @@ document.addEventListener('DOMContentLoaded', function () {
 
     goTo(0);
     start();
+});
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const toggle = document.getElementById('dashCustomizeToggle');
+    const panel = document.getElementById('dashCustomizePanel');
+    const feedback = document.getElementById('dashCustomizeFeedback');
+    const checkboxes = Array.from(document.querySelectorAll('.dash-widget-checkbox'));
+    const targets = new Map(Array.from(document.querySelectorAll('[data-dash-widget]'))
+        .map(function (node) { return [node.dataset.dashWidget, node]; }));
+    const available = new Set(checkboxes.map(function (input) { return input.value; }));
+    const defaults = new Set(checkboxes.filter(function (input) {
+        return input.dataset.defaultVisible === '1';
+    }).map(function (input) { return input.value; }));
+    const storageKey = 'crm.dashboard.widgets.v1:' + @json(hash('sha256', (string) auth()->id()));
+
+    let stored = null;
+    try {
+        const raw = window.localStorage.getItem(storageKey);
+        const value = raw ? JSON.parse(raw) : null;
+        if (value && Array.isArray(value.visible) && Array.isArray(value.known)) {
+            stored = value;
+        }
+    } catch (_) {
+        // Storage can be denied in private browser modes. Preferences still work
+        // for this page without persisting; never block rendering or navigation.
+    }
+
+    const known = new Set(stored ? stored.known.filter(function (id) {
+        return typeof id === 'string';
+    }) : []);
+    const visible = new Set(stored ? stored.visible.filter(function (id) {
+        return typeof id === 'string';
+    }) : []);
+    available.forEach(function (id) {
+        if (!known.has(id) && defaults.has(id)) visible.add(id);
+        known.add(id);
+    });
+
+    const groupSelect = document.getElementById('dashChartCategory');
+    const chartGroups = Array.from(document.querySelectorAll('[data-count-group]'));
+    let chosenGroup = (stored && typeof stored.chartGroup === 'string') ? stored.chartGroup : '';
+    if (groupSelect && Array.from(groupSelect.options).some(function (o) { return o.value === chosenGroup; })) {
+        groupSelect.value = chosenGroup;
+    }
+    if (groupSelect) chosenGroup = groupSelect.value;
+
+    function save() {
+        try {
+            window.localStorage.setItem(storageKey, JSON.stringify({
+                known: Array.from(known),
+                visible: Array.from(visible),
+                chartGroup: chosenGroup
+            }));
+            if (feedback) feedback.textContent = 'Layout preference saved in this browser.';
+        } catch (_) {
+            if (feedback) feedback.textContent = 'Changes applied; browser storage is unavailable.';
+        }
+    }
+
+    function render() {
+        targets.forEach(function (element, id) {
+            element.hidden = available.has(id) && !visible.has(id);
+        });
+        checkboxes.forEach(function (input) { input.checked = visible.has(input.value); });
+
+        const empty = document.getElementById('dashAllSectionsHidden');
+        if (empty) {
+            empty.hidden = !Array.from(targets.values()).every(function (element) {
+                return element.hidden;
+            });
+        }
+
+        const layout = document.querySelector('.dash-layout');
+        if (layout) {
+            const primary = layout.querySelector('.dash-primary-stack');
+            const side = layout.querySelector('.dash-side-stack');
+            const anyVisible = function (container) {
+                return container && Array.from(container.querySelectorAll('[data-dash-widget]'))
+                    .some(function (node) { return !node.hidden; });
+            };
+            layout.classList.toggle('is-one-column', !anyVisible(primary) || !anyVisible(side));
+        }
+        if (groupSelect) {
+            chartGroups.forEach(function (element) {
+                element.hidden = element.dataset.countGroup !== groupSelect.value;
+            });
+        }
+    }
+
+    if (toggle && panel) {
+        toggle.addEventListener('click', function () {
+            panel.hidden = !panel.hidden;
+            toggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+            if (!panel.hidden && checkboxes.length) checkboxes[0].focus();
+        });
+    }
+
+    checkboxes.forEach(function (input) {
+        input.addEventListener('change', function () {
+            if (input.checked) visible.add(input.value);
+            else visible.delete(input.value);
+            render();
+            save();
+        });
+    });
+
+    const buttons = [
+        ['dashWidgetShowAll', function () { available.forEach(function (id) { visible.add(id); }); }],
+        ['dashWidgetHideAll', function () { available.forEach(function (id) { visible.delete(id); }); }],
+        ['dashWidgetReset', function () {
+            available.forEach(function (id) { visible.delete(id); });
+            defaults.forEach(function (id) { visible.add(id); });
+        }]
+    ];
+    buttons.forEach(function (entry) {
+        const button = document.getElementById(entry[0]);
+        if (button) button.addEventListener('click', function () { entry[1](); render(); save(); });
+    });
+
+    if (groupSelect) {
+        groupSelect.addEventListener('change', function () {
+            chosenGroup = groupSelect.value;
+            render();
+            save();
+        });
+    }
+
+    render();
 });
 </script>
 
