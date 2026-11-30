@@ -29,11 +29,11 @@ Replace the fixed customer/lead/opportunity/ticket cards and Sales Overview pane
 - User-customized widget order, more alerts, and charts are future milestones.
 
 ## Verification — Windows / PowerShell
-Start a NEW PowerShell terminal; avoid old Railway DB_PASSWORD and DB_URL overrides.
+Start a NEW PowerShell terminal in the ORIGINAL development directory; avoid old Railway DB_PASSWORD and DB_URL overrides. If the feature branch is already checked out there, do not run git switch again.
 
-    cd "C:\Users\William\Desktop\crm-medical-device-release"
+    cd "C:\Users\William\Desktop\crm-medical-device"
+    git status --short --branch
     git fetch origin
-    git switch --track origin/feature/d1-adaptive-dashboard-permission-widgets
     php -l .\app\Services\CrmDashboardWidgetCatalog.php
     php -l .\app\Services\CrmDashboardWorkQuery.php
     php -l .\app\Services\CrmDashboardViewData.php
