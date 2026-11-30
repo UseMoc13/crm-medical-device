@@ -126,6 +126,41 @@ final class CrmDashboardViewData
         }
 
 
+        // D9: Compact defaults are chosen only from authorized, already
+        // scoped sections. Nonzero signals prevent an empty work panel or
+        // a chart containing only zero bars from dominating the home page.
+        $activeCharts = [];
+        if (isset($visuals['workload_donut'])) {
+            $activeCharts[] = 'workload_donut';
+        }
+        if ($finance !== null) {
+            $activeCharts[] = 'finance_chart';
+        }
+        foreach ([
+            'sales_comparison' => 'sales_comparison',
+            'operations_comparison' => 'operations_comparison',
+        ] as $visualKey => $widgetKey) {
+            foreach (($visuals[$visualKey]['items'] ?? []) as $item) {
+                if (is_int($item['value'] ?? null) && $item['value'] > 0) {
+                    $activeCharts[] = $widgetKey;
+                    break;
+                }
+            }
+        }
+        if ($hasPositiveCharts) {
+            $activeCharts[] = 'count_chart';
+        }
+        $widgetOptions = CrmDashboardLayoutAdvisor::recommend($widgetOptions, [
+            'active_kpi' => count(array_filter(
+                $dashboardKpis,
+                static fn (array $card): bool => ($card['active'] ?? false) === true
+            )) > 0,
+            'needs_attention' => $alerts !== [],
+            'has_assigned_work' => $work['items'] !== [],
+            'has_recent_activities' => $recentActivities->isNotEmpty(),
+            'active_charts' => $activeCharts,
+        ]);
+
         return [
             'dashboardKpis' => $dashboardKpis,
             'dashboardLinks' => $links,
