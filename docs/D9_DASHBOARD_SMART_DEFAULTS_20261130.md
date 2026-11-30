@@ -3,7 +3,19 @@
 Date: 2026-11-30
 Base: feature/d8-dashboard-advanced-visualizations
 Branch: feature/d9-dashboard-smart-defaults-ux
-Status: Source implemented in isolated GitHub feature branch. User Windows tests and real-role browser UAT still PENDING. Railway remains unchanged.
+Status: Windows D9 automated QA PASS (2026-11-30, 23:03 WIB); live cross-role browser UAT PENDING. Railway unchanged.
+
+## D9 owner checkpoint — 2026-11-30, 23:03–23:05 WIB
+
+The owner ran these commands in the ORIGINAL development worktree:
+- Checked out \`feature/d9-dashboard-smart-defaults-ux\` successfully.
+- PHP lint for \`CrmDashboardLayoutAdvisor.php\`, \`CrmDashboardViewData.php\`, and \`CrmDashboardLayoutAdvisorTest.php\`: PASS.
+- \`php artisan test --filter=CrmDashboard\`: **61 tests PASS, 273 assertions** (18.78s).
+- \`php artisan view:cache\` and \`php artisan view:clear\`: PASS.
+- \`php artisan serve\`: started at http://127.0.0.1:8000; dashboard GET and announcement detail loaded; no visible exception in supplied log.
+- The owner explicitly reported "sudah aman" and requested the next milestone.
+
+Acceptance scope: D9 automated QA PASS; initial local navigation reported stable. **Do not treat this as browser-level UAT of all real roles or production release acceptance.**
 
 ## D8 owner checkpoint
 
@@ -95,6 +107,6 @@ If the D9 branch already exists locally, use \`git switch feature/d9-dashboard-s
 ## Release gates
 
 D8 automated acceptance: PASS 54/54, 226 assertions.
-D9 automated tests: **PENDING owner Windows execution**.
+D9 automated tests: **PASS 61/61, 273 assertions** (owner Windows, 2026-11-30).
 D9 multi-role/custom-role LIVE browser UAT and full regression remain **PENDING**.
 No production Railway merge until test evidence and owner approval.
