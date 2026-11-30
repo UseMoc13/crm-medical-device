@@ -74,5 +74,22 @@ final class CrmDashboardWidgetCatalogTest extends TestCase
         self::assertSame('7', $cards[0]['value']);
         self::assertSame('invoices.outstanding', $cards[1]['key']);
         self::assertSame('Rp 1.500.000', $cards[1]['value']);
+        self::assertTrue($cards[0]['active']);
+        self::assertTrue($cards[1]['active']);
+
+
+    public function test_zero_values_are_not_eligible_as_active_cards(): void
+    {
+        $cards = $this->catalog([])->metricCards([
+            'service_tickets.total' => ['status' => 'visible', 'unit' => 'count', 'value' => 0],
+            'invoices.outstanding' => ['status' => 'visible', 'unit' => 'IDR', 'value' => '0.00'],
+            'invoices.overdue' => ['status' => 'visible', 'unit' => 'IDR', 'value' => '0.01'],
+        ]);
+
+        self::assertCount(3, $cards);
+        self::assertFalse($cards[0]['active']);
+        self::assertFalse($cards[1]['active']);
+        self::assertTrue($cards[2]['active']);
+    }
     }
 }
