@@ -113,7 +113,7 @@ final class CrmDashboardLayoutAdvisorTest extends TestCase
         ]);
 
         self::assertSame(['quick_actions', 'count_chart', 'announcements'], $this->selected($recommended));
-        self::assertSameCanonicalizing(array_keys($available), array_keys($recommended));
+        self::assertEqualsCanonicalizing(array_keys($available), array_keys($recommended));
         self::assertArrayNotHasKey('finance_chart', $recommended);
     }
 
