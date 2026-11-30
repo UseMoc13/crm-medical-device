@@ -3,8 +3,22 @@
 Date: 2026-11-30
 Base: feature/d9-dashboard-smart-defaults-ux
 Branch: feature/d10-dashboard-http-authorization-release-qa
-State: D9 checkpoint recorded; D10 source and tests committed; Windows PHP/test/browser acceptance PENDING.
+State: D10 owner Windows automated QA PASS (2026-11-30 23:11 WIB). Real cross-role browser UAT and release approval PENDING.
 Railway production, original Postgres and PostgresReview are UNCHANGED.
+
+## D10 owner QA checkpoint — 2026-11-30 23:11 WIB
+
+Evidence supplied by owner in original development worktree C:\Users\William\Desktop\crm-medical-device:
+
+- Checked out `feature/d10-dashboard-http-authorization-release-qa` successfully.
+- `php -l` for both new feature test files: PASS.
+- `php artisan test --filter=CrmDashboardHttpAuthorizationTest`: **9 tests PASS / 37 assertions**.
+- `php artisan test --filter=CrmDashboardRouteContractTest`: **4 tests PASS / 60 assertions**.
+- `php artisan test --filter=CrmDashboard`: **74 tests PASS / 370 assertions**, including D1–D9 and both new D10 classes.
+- `php artisan view:cache` and `php artisan view:clear`: PASS.
+- `php artisan serve`: localhost server started, dashboard HTML and assets requested, no exception visible in submitted logs.
+
+Acceptance interpretation: **G1 PASS (automated dashboard and HTTP tests)**. G2 real-role live browser acceptance, G3 complete live authorization/logout/role-change checks, G4 supervisor approval and G5 controlled merge/rollback remain **PENDING**. A mock-based successful HTTP controller test does not substitute for the real-controller browser UAT.
 
 ## D9 owner acceptance evidence
 
