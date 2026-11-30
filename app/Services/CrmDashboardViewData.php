@@ -58,6 +58,7 @@ final class CrmDashboardViewData
         $finance = CrmDashboardFinanceVisual::fromMetrics($metrics);
         $recentActivities = $this->recentActivities($actor);
         $charts = CrmDashboardCountCharts::fromMetrics($metrics, $work['kpis']);
+        $visuals = CrmDashboardVisualizations::build($metrics, $work['kpis'], $finance);
         $hasPositiveCharts = false;
         foreach ($charts as $group) {
             foreach ($group['items'] as $item) {
@@ -109,6 +110,10 @@ final class CrmDashboardViewData
             'all_kpis' => ['KPI Library', 'All your available KPI metrics', $allKpis !== [], false],
             'workload_overview' => ['Workload Overview', 'Your current assigned and owned counts', $personalBreakdown !== [], $positivePersonalWork],
             'count_chart' => ['Metrics Chart', 'Authorized counts and your personal workload', $charts !== [], $hasPositiveCharts],
+            'sales_comparison' => ['Sales Comparison', 'Vertical comparison of accessible customer, lead and opportunity counts', isset($visuals['sales_comparison']), false],
+            'operations_comparison' => ['Operational Snapshot', 'Visual comparison of accessible service, delivery and warehouse indicators', isset($visuals['operations_comparison']), false],
+            'workload_donut' => ['Workload Composition', 'Proportions of your own assigned work types', isset($visuals['workload_donut']), true],
+            'collection_gauge' => ['Invoice Collection Gauge', 'Percentage of invoiced value already paid', isset($visuals['collection_gauge']), false],
             'finance_chart' => ['Finance Chart', 'Paid versus outstanding invoices', $finance !== null, true],
             'operational_overview' => ['Operational Overview', 'Additional available KPI values', $cards['salesCards'] !== [], false],
             'announcements' => ['Latest Announcements', 'Published company announcements', true, true],
@@ -132,6 +137,7 @@ final class CrmDashboardViewData
             'dashboardPeriod' => $period,
             'dashboardFinanceFilter' => ($metrics['invoices.invoiced']['status'] ?? '') === 'visible',
             'dashboardCountCharts' => $charts,
+            'dashboardVisualizations' => $visuals,
             'dashboardWidgetOptions' => $widgetOptions,
             'dashboardWork' => $work['items'],
             'stats' => $cards['stats'],
