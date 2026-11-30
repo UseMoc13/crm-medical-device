@@ -18,12 +18,18 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:opportunities.show --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.show'))
+<a
             href="{{ route('opportunities.show', $opportunity) }}"
             class="btn"
         >
             ← Back to Opportunity
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -74,7 +80,10 @@
 
     <div class="card-body opportunity-item-create-body">
 
-        <form
+        
+{{-- A7105:opportunities.items.store --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.items.store'))
+<form
             method="POST"
             action="{{ route('opportunities.items.store', $opportunity) }}"
             id="opportunityItemForm"
@@ -599,12 +608,18 @@
 
                     <div class="form-actions">
 
-                        <a
+                        
+{{-- A7105:opportunities.show --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.show'))
+<a
                             href="{{ route('opportunities.show', $opportunity) }}"
                             class="btn"
                         >
                             Cancel
                         </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                         <button
@@ -798,6 +813,9 @@
             </div>
 
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

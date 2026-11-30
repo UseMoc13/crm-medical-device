@@ -26,12 +26,24 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('installations.index') }}" class="btn">
+        
+{{-- A7105:installations.index --}}
+@if(\App\Support\CrmViewAction::allows('installations.index'))
+<a href="{{ route('installations.index') }}" class="btn">
             &larr; Back
         </a>
+@endif
+{{-- /A7105 --}}
+
 
         @if(!in_array($installation->status, ['Completed', 'Cancelled']))
-            <a href="{{ route('installations.edit', $installation->installation_id) }}" class="btn primary">Edit Installation</a>
+            
+{{-- A7105:installations.edit --}}
+@if(\App\Support\CrmViewAction::allows('installations.edit'))
+<a href="{{ route('installations.edit', $installation->installation_id) }}" class="btn primary">Edit Installation</a>
+@endif
+{{-- /A7105 --}}
+
         @endif
     </div>
 </div>
@@ -45,10 +57,28 @@
         <div class="installation-progress-track" role="progressbar" aria-valuenow="{{ $checklistPercent }}" aria-valuemin="0" aria-valuemax="100"><div class="installation-progress-fill" style="width: {{ $checklistPercent }}%"></div></div>
         <div class="installation-status-actions">
             @if($installation->status === 'Scheduled')
-                <button type="button" class="btn primary" data-installation-next="In Progress">Start Installation</button>
-                <button type="button" class="btn" data-installation-next="Cancelled">Cancel Installation</button>
+                
+{{-- A7105:installations.change-status --}}
+@if(\App\Support\CrmViewAction::allows('installations.change-status'))
+<button type="button" class="btn primary" data-installation-next="In Progress">Start Installation</button>
+@endif
+{{-- /A7105 --}}
+
+                
+{{-- A7105:installations.change-status --}}
+@if(\App\Support\CrmViewAction::allows('installations.change-status'))
+<button type="button" class="btn" data-installation-next="Cancelled">Cancel Installation</button>
+@endif
+{{-- /A7105 --}}
+
             @elseif($installation->status === 'In Progress')
-                <button type="button" class="btn primary" data-installation-next="Completed" @disabled($checklistTotal === 0 || $checklistDone !== $checklistTotal)>Complete Installation</button>
+                
+{{-- A7105:installations.change-status --}}
+@if(\App\Support\CrmViewAction::allows('installations.change-status'))
+<button type="button" class="btn primary" data-installation-next="Completed" @disabled($checklistTotal === 0 || $checklistDone !== $checklistTotal)>Complete Installation</button>
+@endif
+{{-- /A7105 --}}
+
                 @if($checklistTotal === 0 || $checklistDone !== $checklistTotal)<span class="form-hint">Finish all checklist items before completion.</span>@endif
             @else
                 <span class="form-hint">This installation is finalized. Status changes are disabled.</span>
@@ -80,7 +110,13 @@
                 <span class="info-label">Delivery Number</span>
                 <span class="info-value">
                     @if($installation->delivery)
-                        <a href="{{ route('deliveries.show', $installation->delivery_id) }}">{{ $installation->delivery->delivery_number }}</a>
+                        
+{{-- A7105:deliveries.show --}}
+@if(\App\Support\CrmViewAction::allows('deliveries.show'))
+<a href="{{ route('deliveries.show', $installation->delivery_id) }}">{{ $installation->delivery->delivery_number }}</a>
+@endif
+{{-- /A7105 --}}
+
                     @else
                         —
                     @endif
@@ -169,7 +205,10 @@
 
                                 <td class="installation-checklist-note">
                                     @if($installation->status === 'In Progress')
-                                        <form id="checklistForm{{ $checklist->checklist_id }}" action="{{ route('installations.checklists.update', [$installation, $checklist]) }}" method="POST">
+                                        
+{{-- A7105:installations.checklists.update --}}
+@if(\App\Support\CrmViewAction::allows('installations.checklists.update'))
+<form id="checklistForm{{ $checklist->checklist_id }}" action="{{ route('installations.checklists.update', [$installation, $checklist]) }}" method="POST">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="is_completed" value="{{ $checklist->is_completed ? 1 : 0 }}" class="checklist-completed-value">
@@ -177,10 +216,19 @@
                                             <textarea id="checklistNotes{{ $checklist->checklist_id }}" name="notes" maxlength="2000" rows="2" placeholder="Enter checklist findings or technician notes...">{{ old('notes', $checklist->notes) }}</textarea>
                                             <div class="note-actions">
                                               <button type="submit" class="btn">Save Notes</button>
-                                              <button type="button" class="btn primary checklist-toggle" data-completed="{{ $checklist->is_completed ? '0' : '1' }}">{{ $checklist->is_completed ? 'Undo Completion' : 'Mark Done' }}</button>
+                                              
+{{-- A7105:installations.checklists.update --}}
+@if(\App\Support\CrmViewAction::allows('installations.checklists.update'))
+<button type="button" class="btn primary checklist-toggle" data-completed="{{ $checklist->is_completed ? '0' : '1' }}">{{ $checklist->is_completed ? 'Undo Completion' : 'Mark Done' }}</button>
+@endif
+{{-- /A7105 --}}
+
                                             </div>
                                             <div class="note-hint">Saving notes does not change completion status.</div>
                                         </form>
+@endif
+{{-- /A7105 --}}
+
                                     @else
                                         <span class="saved-note">{{ $checklist->notes ?: '—' }}</span>
                                     @endif
@@ -253,7 +301,10 @@
     <div class="installation-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="installationModalTitle">
         <div class="installation-confirm-symbol">?</div><h3 id="installationModalTitle">Confirm Status Change</h3>
         <p id="installationModalMessage"></p>
-        <form method="POST" action="{{ route('installations.change-status', $installation) }}">
+        
+{{-- A7105:installations.change-status --}}
+@if(\App\Support\CrmViewAction::allows('installations.change-status'))
+<form method="POST" action="{{ route('installations.change-status', $installation) }}">
             @csrf
             @method('PATCH')
             <input type="hidden" name="status" id="installationNextStatus">
@@ -262,6 +313,9 @@
                 <button type="submit" class="btn primary">Confirm Change</button>
             </div>
         </form>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 @include('installations._warranty_activation')
@@ -271,6 +325,8 @@
     const modal = document.getElementById('installationStatusModal');
     const value = document.getElementById('installationNextStatus');
     const message = document.getElementById('installationModalMessage');
+    // A7108: keep checklist handlers active even when status controls are hidden.
+    if (modal && value && message && document.getElementById('installationModalCancel')) {
     document.querySelectorAll('[data-installation-next]').forEach(button => button.addEventListener('click', () => {
         value.value = button.dataset.installationNext;
         message.textContent = 'Change installation status to ' + value.value + '?';
@@ -280,6 +336,7 @@
     document.getElementById('installationModalCancel').addEventListener('click', close);
     modal.addEventListener('click', event => { if(event.target === modal) close(); });
     document.addEventListener('keydown', event => { if(event.key === 'Escape') close(); });
+    }
     document.querySelectorAll('.checklist-toggle').forEach(button => button.addEventListener('click', () => {
        const form = button.closest('form'); form.querySelector('.checklist-completed-value').value = button.dataset.completed; form.requestSubmit();
     }));

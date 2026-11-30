@@ -23,15 +23,24 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:opportunities.index --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.index'))
+<a
             href="{{ route('opportunities.index') }}"
             class="btn"
         >
             ← Back
         </a>
+@endif
+{{-- /A7105 --}}
 
 
-        <a
+
+        
+{{-- A7105:opportunities.edit --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.edit'))
+<a
             href="{{ route(
                 'opportunities.edit',
                 $opportunity
@@ -40,6 +49,9 @@
         >
             Edit Opportunity
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -579,7 +591,10 @@
             </span>
 
 
-            <a
+            
+{{-- A7105:opportunities.items.create --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.items.create'))
+<a
                 href="{{ route(
                     'opportunities.items.create',
                     $opportunity
@@ -588,6 +603,9 @@
             >
                 + Add Item
             </a>
+@endif
+{{-- /A7105 --}}
+
 
         </div>
 
@@ -754,7 +772,10 @@
 
                                 <div class="item-actions">
 
-                                    <a
+                                    
+{{-- A7105:opportunities.items.edit --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.items.edit'))
+<a
                                         href="{{ route(
                                             'opportunities.items.edit',
                                             [
@@ -766,9 +787,15 @@
                                     >
                                         Edit
                                     </a>
+@endif
+{{-- /A7105 --}}
 
 
-                                    <form
+
+                                    
+{{-- A7105:opportunities.items.destroy --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.items.destroy'))
+<form
                                         method="POST"
                                         action="{{ route(
                                             'opportunities.items.destroy',
@@ -795,6 +822,9 @@
                                         </button>
 
                                     </form>
+@endif
+{{-- /A7105 --}}
+
 
                                 </div>
 

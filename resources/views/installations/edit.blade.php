@@ -8,12 +8,18 @@
         <p>Update installation information.</p>
     </div>
 
-    <a
+    
+{{-- A7105:installations.show --}}
+@if(\App\Support\CrmViewAction::allows('installations.show'))
+<a
         href="{{ route('installations.show', $installation->installation_id) }}"
         class="btn"
     >
         &larr; Back to Detail
     </a>
+@endif
+{{-- /A7105 --}}
+
 </div>
 
 @if ($errors->any())
@@ -35,7 +41,10 @@
     </div>
 
     <div class="card-body">
-        <form
+        
+{{-- A7105:installations.update --}}
+@if(\App\Support\CrmViewAction::allows('installations.update'))
+<form
             action="{{ route('installations.update', $installation->installation_id) }}"
             method="POST"
         >
@@ -95,7 +104,8 @@
                                         ?? $user->full_name
                                         ?? $user->username
                                         ?? $user->email
-                                        ?? $user->user_id }}
+                                        {{-- A797:legacy_option_label --}}
+?? $user->user_id }}@if($user->assignment_warning ?? false) — Previous assignment (review role/status)@endif
                                 </option>
                             @endforeach
                         </select>
@@ -174,18 +184,27 @@
             </div>
 
             <div class="installation-form-actions">
-                <a
+                
+{{-- A7105:installations.show --}}
+@if(\App\Support\CrmViewAction::allows('installations.show'))
+<a
                     href="{{ route('installations.show', $installation->installation_id) }}"
                     class="btn"
                 >
                     Cancel
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                 <button type="submit" class="btn primary">
                     Update Installation
                 </button>
             </div>
         </form>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Services\CrmReferenceDataScope;
+use App\Services\CrmReportingDataScope;
 use App\Models\MaintenanceRecord;
 use App\Models\MaintenanceSchedule;
 use App\Models\SerialNumber;
@@ -27,7 +29,7 @@ class ServiceHistoryController extends Controller
     public function index(Request $request): View
     {
         $request->validate([
-            'type' => ['nullable', 'in:ticket,maintenance'],
+            'type' => ['nullable', 'in:ticket,maintenance,work_log,resolution'],
             'customer_id' => ['nullable', 'uuid'],
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
@@ -86,8 +88,18 @@ class ServiceHistoryController extends Controller
 
         $summary = [
             'total' => DB::query()->fromSub($this->eventsQuery(), 'h')->count(),
-            'tickets' => DB::table('service_tickets')->count(),
-            'maintenance' => DB::table('maintenance_records')->count(),
+            'tickets' => app(CrmReportingDataScope::class)->tickets(DB::table('service_tickets'))->count(),
+            'maintenance' => app(CrmReportingDataScope::class)->schedules(DB::table('maintenance_records'))->count(),
+            'work_logs' => app(CrmReportingDataScope::class)->tickets(
+                DB::table('service_ticket_work_logs as wl')
+                    ->join('service_tickets as st', 'st.service_ticket_id', '=', 'wl.service_ticket_id'),
+                'st.service_ticket_id', 'st.customer_id'
+            )->count(),
+            'resolutions' => app(CrmReportingDataScope::class)->tickets(
+                DB::table('service_ticket_resolution_logs as rl')
+                    ->join('service_tickets as st', 'st.service_ticket_id', '=', 'rl.service_ticket_id'),
+                'st.service_ticket_id', 'st.customer_id'
+            )->count(),
             'devices' => DB::query()
                 ->fromSub($this->eventsQuery(), 'h')
                 ->distinct()
@@ -101,7 +113,8 @@ class ServiceHistoryController extends Controller
         return view('service-history.index', [
             'events' => $events,
             'summary' => $summary,
-            'customers' => Customer::query()->orderBy('customer_name')->get(),
+            'customers' => app(CrmReferenceDataScope::class)->visible('customers')
+                ->orderBy('customer_name')->get(),
             'direction' => $direction,
         ]);
     }
@@ -111,16 +124,27 @@ class ServiceHistoryController extends Controller
      */
     public function show(SerialNumber $serialNumber): View
     {
+        app(CrmReportingDataScope::class)->customer(
+            DB::table('serial_numbers')->where('serial_number_id', $serialNumber->getKey()),
+            'customer_id'
+        )->exists() || abort(404);
+
         $serialNumber->load(['product', 'customer']);
 
         $serialId = $serialNumber->serial_number_id;
 
         $tickets = ServiceTicket::query()
+            ->whereIn('service_ticket_id', app(CrmReportingDataScope::class)->tickets(
+                DB::table('service_tickets')
+            )->select('service_ticket_id'))
             ->where('serial_number_id', $serialId)
             ->with(['user', 'parts.product'])
             ->get();
 
         $records = MaintenanceRecord::query()
+            ->whereIn('maintenance_schedule_id', app(CrmReportingDataScope::class)->schedules(
+                DB::table('maintenance_schedules')
+            )->select('maintenance_schedule_id'))
             ->whereHas('schedule', function ($q) use ($serialId) {
                 $q->where('serial_number_id', $serialId);
             })
@@ -128,13 +152,16 @@ class ServiceHistoryController extends Controller
             ->get();
 
         $upcoming = MaintenanceSchedule::query()
+            ->whereIn('maintenance_schedule_id', app(CrmReportingDataScope::class)->schedules(
+                DB::table('maintenance_schedules')
+            )->select('maintenance_schedule_id'))
             ->where('serial_number_id', $serialId)
             ->whereIn('status', ['Scheduled', 'In Progress'])
             ->with('user')
             ->orderBy('scheduled_date')
             ->get();
 
-        $warranty = DB::table('warranties')
+        $warranty = app(CrmReportingDataScope::class)->warranty(DB::table('warranties'))
             ->where('serial_number_id', $serialId)
             ->orderByDesc('end_date')
             ->first();
@@ -169,6 +196,47 @@ class ServiceHistoryController extends Controller
             ]);
         }
 
+        // Fetch child events in bulk to avoid N+1 queries. Work logs and resolutions
+        // have their own timestamps and should appear as separate timeline events.
+        $ticketIds = $tickets->pluck('service_ticket_id');
+        $ticketLookup = $tickets->keyBy('service_ticket_id');
+        $workLogs = $ticketIds->isEmpty() ? collect() : DB::table('service_ticket_work_logs')
+            ->whereIn('service_ticket_id', $ticketIds)->orderBy('created_at')->get();
+        $resolutionLogs = $ticketIds->isEmpty() ? collect() : DB::table('service_ticket_resolution_logs')
+            ->whereIn('service_ticket_id', $ticketIds)->orderBy('created_at')->get();
+
+        foreach ($workLogs as $log) {
+            $ticket = $ticketLookup->get($log->service_ticket_id);
+            if (!$ticket) continue;
+            $events->push([
+                'type' => 'work_log',
+                'date' => Carbon::parse($log->created_at),
+                'reference' => $ticket->ticket_number,
+                'title' => ucwords(str_replace('_', ' ', (string) $log->entry_type)),
+                'description' => $log->notes,
+                'outcome' => $log->status_snapshot,
+                'technician' => $ticket->user?->name,
+                'url' => route('service-tickets.show', $ticket->service_ticket_id) . '#ticket-work-logs',
+                'details' => ['Ticket' => $ticket->title],
+            ]);
+        }
+
+        foreach ($resolutionLogs as $log) {
+            $ticket = $ticketLookup->get($log->service_ticket_id);
+            if (!$ticket) continue;
+            $events->push([
+                'type' => 'resolution',
+                'date' => Carbon::parse($log->created_at),
+                'reference' => $ticket->ticket_number,
+                'title' => 'Resolution / Status Update',
+                'description' => $log->resolution,
+                'outcome' => $log->status_to,
+                'technician' => $ticket->user?->name,
+                'url' => route('service-tickets.show', $ticket->service_ticket_id),
+                'details' => ['Transition' => ucwords(str_replace('_', ' ', (string) $log->status_from)) . ' → ' . ucwords(str_replace('_', ' ', (string) $log->status_to))],
+            ]);
+        }
+
         foreach ($records as $record) {
             $events->push([
                 'type' => 'maintenance',
@@ -191,6 +259,8 @@ class ServiceHistoryController extends Controller
 
         $stats = [
             'total' => $events->count(),
+            'work_logs' => $workLogs->count(),
+            'resolutions' => $resolutionLogs->count(),
             'tickets' => $tickets->count(),
             'open_tickets' => $tickets->whereNotIn('status', ['resolved', 'closed'])->count(),
             'maintenance' => $records->count(),
@@ -217,7 +287,9 @@ class ServiceHistoryController extends Controller
      */
     private function eventsQuery(): Builder
     {
-        $tickets = DB::table('service_tickets as st')->select([
+        $tickets = app(CrmReportingDataScope::class)->tickets(
+            DB::table('service_tickets as st'), 'st.service_ticket_id', 'st.customer_id'
+        )->select([
             DB::raw("'ticket'::text AS event_type"),
             'st.service_ticket_id AS source_id',
             DB::raw('NULL::uuid AS parent_id'),
@@ -231,7 +303,9 @@ class ServiceHistoryController extends Controller
             'st.user_id AS user_id',
         ]);
 
-        $maintenance = DB::table('maintenance_records as mr')
+        $maintenance = app(CrmReportingDataScope::class)->schedules(
+            DB::table('maintenance_records as mr'), 'mr.maintenance_schedule_id'
+        )
             ->join('maintenance_schedules as ms', 'ms.maintenance_schedule_id', '=', 'mr.maintenance_schedule_id')
             ->join('serial_numbers as msn', 'msn.serial_number_id', '=', 'ms.serial_number_id')
             ->select([
@@ -248,6 +322,44 @@ class ServiceHistoryController extends Controller
                 'mr.user_id AS user_id',
             ]);
 
-        return $tickets->unionAll($maintenance);
+        $workLogs = app(CrmReportingDataScope::class)->tickets(
+            DB::table('service_ticket_work_logs as wl')
+                ->join('service_tickets as st', 'st.service_ticket_id', '=', 'wl.service_ticket_id'),
+            'st.service_ticket_id', 'st.customer_id'
+        )
+            ->select([
+                DB::raw("'work_log'::text AS event_type"),
+                'wl.work_log_id AS source_id',
+                'st.service_ticket_id AS parent_id',
+                'wl.created_at AS event_date',
+                'st.ticket_number AS reference',
+                'wl.notes AS summary',
+                'wl.status_snapshot AS outcome',
+                'wl.entry_type AS detail',
+                'st.serial_number_id AS serial_number_id',
+                'st.customer_id AS customer_id',
+                'st.user_id AS user_id',
+            ]);
+
+        $resolutions = app(CrmReportingDataScope::class)->tickets(
+            DB::table('service_ticket_resolution_logs as rl')
+                ->join('service_tickets as st', 'st.service_ticket_id', '=', 'rl.service_ticket_id'),
+            'st.service_ticket_id', 'st.customer_id'
+        )
+            ->select([
+                DB::raw("'resolution'::text AS event_type"),
+                'rl.resolution_log_id AS source_id',
+                'st.service_ticket_id AS parent_id',
+                'rl.created_at AS event_date',
+                'st.ticket_number AS reference',
+                'rl.resolution AS summary',
+                'rl.status_to AS outcome',
+                'rl.status_from AS detail',
+                'st.serial_number_id AS serial_number_id',
+                'st.customer_id AS customer_id',
+                'st.user_id AS user_id',
+            ]);
+
+        return $tickets->unionAll($maintenance)->unionAll($workLogs)->unionAll($resolutions);
     }
 }

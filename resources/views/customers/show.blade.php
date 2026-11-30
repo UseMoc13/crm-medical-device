@@ -8,9 +8,15 @@
 
     <div>
         <div class="breadcrumb">
-            <a href="{{ route('customers.index') }}">
+            
+{{-- A7105:customers.index --}}
+@if(\App\Support\CrmViewAction::allows('customers.index'))
+<a href="{{ route('customers.index') }}">
                 Customers
             </a>
+@endif
+{{-- /A7105 --}}
+
 
             <span>/</span>
 
@@ -26,19 +32,31 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:customers.edit --}}
+@if(\App\Support\CrmViewAction::allows('customers.edit'))
+<a
             href="{{ route('customers.edit', $customer) }}"
             class="btn primary"
         >
             ✎ Edit Customer
         </a>
+@endif
+{{-- /A7105 --}}
 
-        <a
+
+        
+{{-- A7105:customers.index --}}
+@if(\App\Support\CrmViewAction::allows('customers.index'))
+<a
             href="{{ route('customers.index') }}"
             class="btn"
         >
             ← Back
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

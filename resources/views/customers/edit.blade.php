@@ -10,15 +10,27 @@
 
         <div class="breadcrumb">
 
-            <a href="{{ route('customers.index') }}">
+            
+{{-- A7105:customers.index --}}
+@if(\App\Support\CrmViewAction::allows('customers.index'))
+<a href="{{ route('customers.index') }}">
                 Customers
             </a>
+@endif
+{{-- /A7105 --}}
+
 
             <span>/</span>
 
-            <a href="{{ route('customers.show', $customer) }}">
+            
+{{-- A7105:customers.show --}}
+@if(\App\Support\CrmViewAction::allows('customers.show'))
+<a href="{{ route('customers.show', $customer) }}">
                 {{ $customer->customer_code }}
             </a>
+@endif
+{{-- /A7105 --}}
+
 
             <span>/</span>
 
@@ -77,7 +89,10 @@
 
     <div class="card-body">
 
-        <form
+        
+{{-- A7105:customers.update --}}
+@if(\App\Support\CrmViewAction::allows('customers.update'))
+<form
             method="POST"
             action="{{ route('customers.update', $customer) }}">
 
@@ -397,11 +412,17 @@
 
             <div class="form-actions">
 
-                <a
+                
+{{-- A7105:customers.show --}}
+@if(\App\Support\CrmViewAction::allows('customers.show'))
+<a
                     href="{{ route('customers.show', $customer) }}"
                     class="btn">
                     Cancel
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                 <button
                     type="submit"
@@ -412,6 +433,9 @@
             </div>
 
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

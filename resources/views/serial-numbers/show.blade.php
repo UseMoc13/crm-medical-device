@@ -48,13 +48,25 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('serial-numbers.index') }}" class="btn">
+        
+{{-- A7105:serial-numbers.index --}}
+@if(\App\Support\CrmViewAction::allows('serial-numbers.index'))
+<a href="{{ route('serial-numbers.index') }}" class="btn">
             &larr; Back to Serial Numbers
         </a>
+@endif
+{{-- /A7105 --}}
 
-        <a href="{{ route('serial-numbers.edit', $serialNumber->serial_number_id) }}" class="btn primary">
+
+        
+{{-- A7105:serial-numbers.edit --}}
+@if(\App\Support\CrmViewAction::allows('serial-numbers.edit'))
+<a href="{{ route('serial-numbers.edit', $serialNumber->serial_number_id) }}" class="btn primary">
             Edit Serial Number
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -312,9 +324,15 @@
                 <p>This serial number is not currently associated with a customer. Edit the serial number to update its customer assignment when applicable.</p>
 
                 <div class="empty-state-actions">
-                    <a href="{{ route('serial-numbers.edit', $serialNumber->serial_number_id) }}" class="btn">
+                    
+{{-- A7105:serial-numbers.edit --}}
+@if(\App\Support\CrmViewAction::allows('serial-numbers.edit'))
+<a href="{{ route('serial-numbers.edit', $serialNumber->serial_number_id) }}" class="btn">
                         Edit Assignment
                     </a>
+@endif
+{{-- /A7105 --}}
+
                 </div>
             </div>
 

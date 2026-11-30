@@ -11,10 +11,16 @@
     </div>
 
     <div class="brand-page-actions">
-        <a href="{{ route('brands.show', $brand) }}" class="btn">
+        
+{{-- A7105:brands.show --}}
+@if(\App\Support\CrmViewAction::allows('brands.show'))
+<a href="{{ route('brands.show', $brand) }}" class="btn">
             <span aria-hidden="true">&larr;</span>
             Back to Brand
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -51,7 +57,10 @@
     </div>
 
     <div class="card-body brand-edit-body">
-        <form
+        
+{{-- A7105:brands.update --}}
+@if(\App\Support\CrmViewAction::allows('brands.update'))
+<form
             method="POST"
             action="{{ route('brands.update', $brand) }}"
             id="brandEditForm"
@@ -130,12 +139,18 @@
 
                     {{-- FORM ACTIONS --}}
                     <div class="form-actions">
-                        <a
+                        
+{{-- A7105:brands.show --}}
+@if(\App\Support\CrmViewAction::allows('brands.show'))
+<a
                             href="{{ route('brands.show', $brand) }}"
                             class="btn"
                         >
                             Cancel
                         </a>
+@endif
+{{-- /A7105 --}}
+
 
                         <button
                             type="submit"
@@ -239,6 +254,9 @@
                 </aside>
             </div>
         </form>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 

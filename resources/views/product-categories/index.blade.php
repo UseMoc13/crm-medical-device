@@ -20,11 +20,17 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:product-categories.create --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.create'))
+<a
             href="{{ route('product-categories.create') }}"
             class="btn primary">
             + New Category
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -145,7 +151,10 @@ CATEGORY LIST
 
                 @if(request('search'))
 
-                <a
+                
+{{-- A7105:product-categories.index --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.index'))
+<a
                     href="{{ route(
                     'product-categories.index',
                     request()->except(
@@ -157,6 +166,9 @@ CATEGORY LIST
                     title="Clear search">
                     ×
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -173,11 +185,17 @@ CATEGORY LIST
 
             @if(request('search'))
 
-            <a
+            
+{{-- A7105:product-categories.index --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.index'))
+<a
                 href="{{ route('product-categories.index') }}"
                 class="btn category-reset-button">
                 Reset
             </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 
@@ -243,7 +261,10 @@ CATEGORY LIST
 
                         <td>
 
-                            <a
+                            
+{{-- A7105:product-categories.show --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.show'))
+<a
                                 href="{{ route(
                                 'product-categories.show',
                                 $category
@@ -255,6 +276,9 @@ CATEGORY LIST
                                 </strong>
 
                             </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                             <div class="category-id">
@@ -425,7 +449,10 @@ CATEGORY LIST
 
                         <td>
                                 <div class="table-actions">
-                                    <a
+                                    
+{{-- A7105:product-categories.show --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.show'))
+<a
                                         href="{{ route('product-categories.show', $category->category_id) }}"
                                         class="action-btn view"
                                         title="View"
@@ -436,8 +463,14 @@ CATEGORY LIST
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:product-categories.edit --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.edit'))
+<a
                                         href="{{ route('product-categories.edit', $category->category_id) }}"
                                         class="action-btn edit"
                                         title="Edit"
@@ -448,8 +481,14 @@ CATEGORY LIST
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:product-categories.destroy --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.destroy'))
+<form
                                         action="{{ route('product-categories.destroy', $category->category_id) }}"
                                         method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this Product Category?')"
@@ -471,6 +510,9 @@ CATEGORY LIST
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
                                 </div>
                             </td>
 

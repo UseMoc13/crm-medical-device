@@ -11,9 +11,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('customers.index') }}" class="btn">
+        
+{{-- A7105:customers.index --}}
+@if(\App\Support\CrmViewAction::allows('customers.index'))
+<a href="{{ route('customers.index') }}" class="btn">
             Back to Customers
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -58,7 +64,10 @@
 
     <div class="card-body">
 
-        <form
+        
+{{-- A7105:customers.store --}}
+@if(\App\Support\CrmViewAction::allows('customers.store'))
+<form
             method="POST"
             action="{{ route('customers.store') }}"
         >
@@ -356,12 +365,18 @@
 
             <div class="form-actions">
 
-                <a
+                
+{{-- A7105:customers.index --}}
+@if(\App\Support\CrmViewAction::allows('customers.index'))
+<a
                     href="{{ route('customers.index') }}"
                     class="btn"
                 >
                     Cancel
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                 <button
                     type="submit"
@@ -373,6 +388,9 @@
             </div>
 
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

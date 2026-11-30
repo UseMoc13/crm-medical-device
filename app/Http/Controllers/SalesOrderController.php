@@ -58,7 +58,7 @@ class SalesOrderController extends Controller
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
                 fputcsv($out, ['Sales Order', 'Quotation', 'Customer', 'Order Date', 'Delivery Date', 'Status', 'Subtotal (IDR)', 'Tax (IDR)', 'Discount (IDR)', 'Total (IDR)', 'Notes']);
-                foreach ($query->cursor() as $order) {
+                foreach ($query->orderByDesc('sales_order_id')->lazy(200) as $order) {
                     $discount = max(0, round((float) $order->subtotal + (float) $order->tax - (float) $order->total_amount, 2));
                     $fields = [
                         $order->sales_order_number,
@@ -73,13 +73,9 @@ class SalesOrderController extends Controller
                         $order->total_amount,
                         $order->notes ?? '',
                     ];
-                    // Keep spreadsheet viewers from treating arbitrary database text as formulas.
-                    foreach ([0, 1, 2, 5, 10] as $column) {
-                        if (is_string($fields[$column]) && preg_match('/^[\x00-\x20]*[=+@\-]/u', $fields[$column])) {
-                            $fields[$column] = "'" . $fields[$column];
-                        }
-                    }
-                    fputcsv($out, $fields);
+                    // Apply the same safe CSV encoding as the Invoice export.
+                    // Only untrusted text is escaped; numeric values stay numeric.
+                    fputcsv($out, \App\Support\CrmCsvCellSanitizer::row($fields, [0, 1, 2, 5, 10]));
                 }
                 fclose($out);
             }, $filename . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
@@ -101,6 +97,7 @@ class SalesOrderController extends Controller
         $query = $this->filteredOrders($request);
 
         $orders = $query
+            ->orderByDesc('sales_order_id')
             ->paginate(10)
             ->withQueryString();
 
@@ -172,6 +169,8 @@ class SalesOrderController extends Controller
                     'total_amount' => $quotation->total_amount,
                     'status' => 'confirmed',
                     'notes' => $quotation->notes,
+                    'created_by' => auth()->id(),
+                    'updated_by' => auth()->id(),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);

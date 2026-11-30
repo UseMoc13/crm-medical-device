@@ -241,6 +241,13 @@ class DeliveryController extends Controller
             }
             if ($validated['status'] === 'in_transit') {
                 $this->dispatchAllocatedUnits($locked);
+                // A7.5.5: fail closed before committing any stock-out or in_transit state.
+                // Throws ValidationException => entire DB::transaction rolls back.
+                app(\App\Services\CrmDeliveryCompletionGuard::class)->assertCanComplete($locked);
+            }
+            // A7.5.2.2a: verify dispatch provenance before finalizing Delivery.
+            if ($validated['status'] === 'delivered') {
+                app(\App\Services\CrmDeliveryCompletionGuard::class)->assertCanComplete($locked);
             }
             if ($validated['status'] === 'delivered' && empty($locked->delivery_date)) {
                 $locked->delivery_date = today();
@@ -320,6 +327,8 @@ class DeliveryController extends Controller
             $inventory->save();
             DB::table('stock_movements')->insert([
                 'stock_movement_id' => (string) Str::uuid(),
+                'created_by' => auth()->id(),
+                'updated_by' => auth()->id(),
                 'warehouse_id' => $group['warehouse_id'],
                 'product_id' => $group['product_id'],
                 'movement_type' => 'stock_out',

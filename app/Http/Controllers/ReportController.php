@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CrmNavigationAccess;
+use App\Services\CrmReportingDataScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -26,6 +29,8 @@ class ReportController extends Controller
 
     public function index(Request $request): View
     {
+        $this->assertReportsView();
+
         $request->validate([
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
@@ -37,9 +42,22 @@ class ReportController extends Controller
         $toDate = $to->toDateString();
         $today = today()->toDateString();
 
+        // A7.6.5.7: permission check precedes sensitive customer/product queries.
+        $reportPrivacy = app(\App\Services\CrmReportPrivacyPilot::class)
+            ->forViewer(Auth::guard('web')->user());
+        // A7.6.5.8: group-level opt-in guards. All decisions precede business queries.
+        $aggregatePrivacy = app(\App\Services\CrmReportAggregatePrivacyPilot::class)
+            ->forViewer(Auth::guard('web')->user());
+        $canViewFinancial = $aggregatePrivacy['financial'];
+        $canViewOperations = $aggregatePrivacy['operations'];
+        $canViewPipeline = $aggregatePrivacy['pipeline'];
+        $canViewWarranty = $aggregatePrivacy['warranty'];
+        $canViewReportDetails = $reportPrivacy['customer_product_details'] && $canViewFinancial;
+        $canExportInvoiceCsv = $reportPrivacy['invoice_csv'] && $canViewFinancial;
+
         /* ---------- Invoice KPI ---------- */
 
-        $kpi = DB::table('invoices')
+        $kpi = $canViewFinancial ? app(CrmReportingDataScope::class)->invoices(DB::table('invoices'))
             ->whereDate('invoice_date', '>=', $fromDate)
             ->whereDate('invoice_date', '<=', $toDate)
             ->selectRaw(
@@ -51,29 +69,29 @@ class ReportController extends Controller
                  COUNT(*) FILTER (WHERE status = 'Sent' AND due_date < ?) AS overdue_count",
                 [$today, $today]
             )
-            ->first();
+            ->first() : null;
 
-        $collectionRate = (float) $kpi->invoiced > 0
+        $collectionRate = $canViewFinancial && (float) $kpi->invoiced > 0
             ? round(((float) $kpi->paid / (float) $kpi->invoiced) * 100, 1)
             : 0;
 
         /* ---------- Monthly chart ---------- */
 
-        $monthly = $this->monthlySeries($from, $to);
+        $monthly = $canViewFinancial ? $this->monthlySeries($from, $to) : [];
 
         /* ---------- Status breakdown ---------- */
 
-        $statusBreakdown = DB::table('invoices')
+        $statusBreakdown = $canViewFinancial ? app(CrmReportingDataScope::class)->invoices(DB::table('invoices'))
             ->whereDate('invoice_date', '>=', $fromDate)
             ->whereDate('invoice_date', '<=', $toDate)
             ->select('status', DB::raw('COUNT(*) AS total'), DB::raw('COALESCE(SUM(total_amount),0) AS amount'))
             ->groupBy('status')
             ->orderByDesc('amount')
-            ->get();
+            ->get() : collect();
 
         /* ---------- Top customers ---------- */
 
-        $topCustomers = DB::table('invoices as i')
+        $topCustomers = $canViewReportDetails ? app(CrmReportingDataScope::class)->invoices(DB::table('invoices as i'), 'i.sales_order_id')
             ->leftJoin('sales_orders as so', 'so.sales_order_id', '=', 'i.sales_order_id')
             ->leftJoin('quotations as q', 'q.quotation_id', '=', 'so.quotation_id')
             ->leftJoin('opportunities as o', 'o.opportunity_id', '=', 'q.opportunity_id')
@@ -89,12 +107,12 @@ class ReportController extends Controller
             )
             ->orderByDesc('amount')
             ->limit(5)
-            ->get();
+            ->get() : collect();
 
         /* ---------- Top products ---------- */
 
-        $topProducts = DB::table('invoice_items as ii')
-            ->join('invoices as i', 'i.invoice_id', '=', 'ii.invoice_id')
+        $topProducts = $canViewReportDetails ? app(CrmReportingDataScope::class)->invoices(DB::table('invoice_items as ii')
+            ->join('invoices as i', 'i.invoice_id', '=', 'ii.invoice_id'), 'i.sales_order_id')
             ->leftJoin('products as p', 'p.product_id', '=', 'ii.product_id')
             ->whereIn('i.status', self::ISSUED)
             ->whereDate('i.invoice_date', '>=', $fromDate)
@@ -108,15 +126,15 @@ class ReportController extends Controller
             )
             ->orderByDesc('amount')
             ->limit(5)
-            ->get();
+            ->get() : collect();
 
         /* ---------- Service & Maintenance ---------- */
 
-        $ticketBase = fn () => DB::table('service_tickets')
+        $ticketBase = fn () => app(CrmReportingDataScope::class)->tickets(DB::table('service_tickets'))
             ->whereDate('opened_at', '>=', $fromDate)
             ->whereDate('opened_at', '<=', $toDate);
 
-        $tickets = [
+        $tickets = $canViewOperations ? [
             'total' => $ticketBase()->count(),
             'open' => $ticketBase()->whereNotIn('status', ['resolved', 'closed'])->count(),
             'avg_hours' => $ticketBase()
@@ -129,36 +147,38 @@ class ReportController extends Controller
             'by_priority' => $ticketBase()
                 ->select('priority', DB::raw('COUNT(*) AS total'))
                 ->groupBy('priority')->orderByDesc('total')->get(),
-        ];
+        ] : ['total' => 0, 'open' => 0, 'avg_hours' => null,
+            'by_status' => collect(), 'by_priority' => collect()];
 
-        $maintenance = [
-            'schedules' => DB::table('maintenance_schedules')
+        $maintenance = $canViewOperations ? [
+            'schedules' => app(CrmReportingDataScope::class)->schedules(DB::table('maintenance_schedules'))
                 ->whereDate('scheduled_date', '>=', $fromDate)
                 ->whereDate('scheduled_date', '<=', $toDate)
                 ->count(),
-            'records' => DB::table('maintenance_records')
+            'records' => app(CrmReportingDataScope::class)->schedules(DB::table('maintenance_records'), 'maintenance_schedule_id')
                 ->whereDate('performed_at', '>=', $fromDate)
                 ->whereDate('performed_at', '<=', $toDate)
                 ->count(),
-            'overdue_now' => DB::table('maintenance_schedules')
+            'overdue_now' => app(CrmReportingDataScope::class)->schedules(DB::table('maintenance_schedules'))
                 ->whereIn('status', ['Scheduled', 'In Progress'])
                 ->whereDate('scheduled_date', '<', $today)
                 ->count(),
-            'by_type' => DB::table('maintenance_schedules')
+            'by_type' => app(CrmReportingDataScope::class)->schedules(DB::table('maintenance_schedules'))
                 ->whereDate('scheduled_date', '>=', $fromDate)
                 ->whereDate('scheduled_date', '<=', $toDate)
                 ->select('maintenance_type', DB::raw('COUNT(*) AS total'))
                 ->groupBy('maintenance_type')->orderByDesc('total')->get(),
-            'by_result' => DB::table('maintenance_records')
+            'by_result' => app(CrmReportingDataScope::class)->schedules(DB::table('maintenance_records'), 'maintenance_schedule_id')
                 ->whereDate('performed_at', '>=', $fromDate)
                 ->whereDate('performed_at', '<=', $toDate)
                 ->select('result', DB::raw('COUNT(*) AS total'))
                 ->groupBy('result')->orderByDesc('total')->get(),
-        ];
+        ] : ['schedules' => 0, 'records' => 0, 'overdue_now' => 0,
+            'by_type' => collect(), 'by_result' => collect()];
 
         /* ---------- Pipeline & Warranty (snapshot saat ini) ---------- */
 
-        $pipeline = DB::table('opportunities')
+        $pipeline = $canViewPipeline ? app(CrmReportingDataScope::class)->pipeline(DB::table('opportunities'))
             ->select(
                 'stage',
                 DB::raw('COUNT(*) AS total'),
@@ -166,18 +186,18 @@ class ReportController extends Controller
             )
             ->groupBy('stage')
             ->orderByDesc('value')
-            ->get();
+            ->get() : collect();
 
-        $warranty = [
-            'by_status' => DB::table('warranties')
+        $warranty = $canViewWarranty ? [
+            'by_status' => app(CrmReportingDataScope::class)->warranty(DB::table('warranties'))
                 ->select('status', DB::raw('COUNT(*) AS total'))
                 ->groupBy('status')->orderByDesc('total')->get(),
-            'expiring_soon' => DB::table('warranties')
+            'expiring_soon' => app(CrmReportingDataScope::class)->warranty(DB::table('warranties'))
                 ->whereRaw('LOWER(TRIM(status)) = ?', ['active'])
                 ->whereDate('end_date', '>=', $today)
                 ->whereDate('end_date', '<=', today()->addDays(30)->toDateString())
                 ->count(),
-        ];
+        ] : ['by_status' => collect(), 'expiring_soon' => 0];
 
         return view('reports.index', [
             'from' => $from,
@@ -189,6 +209,12 @@ class ReportController extends Controller
             'statusBreakdown' => $statusBreakdown,
             'topCustomers' => $topCustomers,
             'topProducts' => $topProducts,
+            'canViewReportDetails' => $canViewReportDetails,
+            'canExportInvoiceCsv' => $canExportInvoiceCsv,
+            'canViewFinancial' => $canViewFinancial,
+            'canViewOperations' => $canViewOperations,
+            'canViewPipeline' => $canViewPipeline,
+            'canViewWarranty' => $canViewWarranty,
             'tickets' => $tickets,
             'maintenance' => $maintenance,
             'pipeline' => $pipeline,
@@ -201,6 +227,16 @@ class ReportController extends Controller
      */
     public function exportInvoices(Request $request): StreamedResponse
     {
+        $this->assertReportsView();
+
+        // A7.6.5.4: optional least-privilege pilot. OFF by default.
+        if ((bool) config('crm_reporting.csv_invoice_all_scope_pilot_enabled', false)
+            || (bool) config('crm_reporting.report_customer_product_privacy_pilot_enabled', false)
+            || (bool) config('crm_reporting.report_aggregate_privacy_pilot_enabled', false)) {
+            abort_unless(app(\App\Services\CrmInvoiceCsvPolicy::class)
+                ->canExport(Auth::guard('web')->user()), 403);
+        }
+
         $request->validate([
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
@@ -208,7 +244,7 @@ class ReportController extends Controller
 
         [$from, $to] = $this->period($request);
 
-        $rows = DB::table('invoices as i')
+        $rows = app(CrmReportingDataScope::class)->invoices(DB::table('invoices as i'), 'i.sales_order_id')
             ->leftJoin('sales_orders as so', 'so.sales_order_id', '=', 'i.sales_order_id')
             ->leftJoin('quotations as q', 'q.quotation_id', '=', 'so.quotation_id')
             ->leftJoin('opportunities as o', 'o.opportunity_id', '=', 'q.opportunity_id')
@@ -244,7 +280,7 @@ class ReportController extends Controller
             ]);
 
             foreach ($rows->cursor() as $row) {
-                fputcsv($out, [
+                $fields = [
                     $row->invoice_number,
                     $row->invoice_date,
                     $row->due_date,
@@ -255,13 +291,22 @@ class ReportController extends Controller
                     $row->discount,
                     $row->tax,
                     $row->total_amount,
-                ]);
+                ];
+                fputcsv($out, \App\Support\CrmCsvCellSanitizer::row($fields, [0, 3, 4, 5]));
             }
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /** Both web and CSV entrypoints must pass the same reporting permission check. */
+    private function assertReportsView(): void
+    {
+        abort_unless(
+            app(CrmNavigationAccess::class)->canView(Auth::guard('web')->user(), 'reports'),
+            403
+        );
+    }
     /* =====================================================
        HELPERS
     ===================================================== */
@@ -323,7 +368,7 @@ class ReportController extends Controller
             $start = $end->copy()->subMonths(23);
         }
 
-        $data = DB::table('invoices')
+        $data = app(CrmReportingDataScope::class)->invoices(DB::table('invoices'))
             ->whereDate('invoice_date', '>=', $start->toDateString())
             ->whereDate('invoice_date', '<=', $to->toDateString())
             ->selectRaw(

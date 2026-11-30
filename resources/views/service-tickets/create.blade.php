@@ -11,9 +11,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('service-tickets.index') }}" class="btn">
+        
+{{-- A7105:service-tickets.index --}}
+@if(\App\Support\CrmViewAction::allows('service-tickets.index'))
+<a href="{{ route('service-tickets.index') }}" class="btn">
             ← Back to Service Tickets
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -58,7 +64,10 @@
 
     <div class="card-body ticket-create-body">
 
-        <form
+        
+{{-- A7105:service-tickets.store --}}
+@if(\App\Support\CrmViewAction::allows('service-tickets.store'))
+<form
             method="POST"
             action="{{ route('service-tickets.store') }}"
             id="ticketCreateForm"
@@ -224,7 +233,8 @@
                                     data-name="{{ $user->name }}"
                                     @selected(old('user_id') == $user->user_id)
                                 >
-                                    {{ $user->name }}
+                                    {{-- A797:legacy_option_label --}}
+{{ $user->name }}@if($user->assignment_warning ?? false) — Previous assignment (review role/status)@endif
                                 </option>
                             @endforeach
                         </select>
@@ -303,12 +313,18 @@
                     {{-- FORM ACTIONS --}}
 
                     <div class="form-actions">
-                        <a
+                        
+{{-- A7105:service-tickets.index --}}
+@if(\App\Support\CrmViewAction::allows('service-tickets.index'))
+<a
                             href="{{ route('service-tickets.index') }}"
                             class="btn"
                         >
                             Cancel
                         </a>
+@endif
+{{-- /A7105 --}}
+
 
                         <button
                             type="submit"
@@ -408,6 +424,9 @@
 
             </div>
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 </div>

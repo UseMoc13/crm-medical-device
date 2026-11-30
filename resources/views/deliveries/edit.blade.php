@@ -12,9 +12,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('deliveries.index') }}" class="btn">
+        
+{{-- A7105:deliveries.index --}}
+@if(\App\Support\CrmViewAction::allows('deliveries.index'))
+<a href="{{ route('deliveries.index') }}" class="btn">
             Back to Deliveries
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -48,7 +54,10 @@
     </div>
 
     <div class="card-body">
-        <form
+        
+{{-- A7105:deliveries.update --}}
+@if(\App\Support\CrmViewAction::allows('deliveries.update'))
+<form
             action="{{ route('deliveries.update', $delivery->delivery_id) }}"
             method="POST"
         >
@@ -81,7 +90,13 @@
                     </label>
 
                     <input type="text" value="{{ $delivery->salesOrder->sales_order_number ?? $delivery->sales_order_id }}" readonly>
-                    <a class="delivery-origin-link" href="{{ route('sales-orders.show', $delivery->sales_order_id) }}">View Original Sales Order</a>
+                    
+{{-- A7105:sales-orders.show --}}
+@if(\App\Support\CrmViewAction::allows('sales-orders.show'))
+<a class="delivery-origin-link" href="{{ route('sales-orders.show', $delivery->sales_order_id) }}">View Original Sales Order</a>
+@endif
+{{-- /A7105 --}}
+
 
                     @error('sales_order_id')
                         <small class="field-error">{{ $message }}</small>
@@ -164,15 +179,24 @@
 
             {{-- FORM ACTIONS --}}
             <div class="form-actions">
-                <a href="{{ route('deliveries.index') }}" class="btn">
+                
+{{-- A7105:deliveries.index --}}
+@if(\App\Support\CrmViewAction::allows('deliveries.index'))
+<a href="{{ route('deliveries.index') }}" class="btn">
                     Cancel
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                 <button type="submit" class="btn primary">
                     Save Changes
                 </button>
             </div>
         </form>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 

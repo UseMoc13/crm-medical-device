@@ -15,9 +15,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('warehouses.index') }}" class="btn">
+        
+{{-- A7105:warehouses.index --}}
+@if(\App\Support\CrmViewAction::allows('warehouses.index'))
+<a href="{{ route('warehouses.index') }}" class="btn">
             ← Back to Warehouses
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 
 </div>
@@ -53,7 +59,10 @@
 
     <div class="card-body warehouse-create-body">
 
-        <form
+        
+{{-- A7105:warehouses.store --}}
+@if(\App\Support\CrmViewAction::allows('warehouses.store'))
+<form
             method="POST"
             action="{{ route('warehouses.store') }}"
             id="warehouseCreateForm">
@@ -224,11 +233,17 @@
 
                     <div class="warehouse-form-actions">
 
-                        <a
+                        
+{{-- A7105:warehouses.index --}}
+@if(\App\Support\CrmViewAction::allows('warehouses.index'))
+<a
                             href="{{ route('warehouses.index') }}"
                             class="btn">
                             Cancel
                         </a>
+@endif
+{{-- /A7105 --}}
+
 
                         <button
                             type="submit"
@@ -401,6 +416,9 @@
             </div>
 
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

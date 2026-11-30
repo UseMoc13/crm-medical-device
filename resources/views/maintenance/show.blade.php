@@ -14,7 +14,7 @@
     $statusClass = \Illuminate\Support\Str::slug($maintenance->status);
 
     $lastRecord = $allRecords->first();
-    $canAddRecord = $maintenance->status !== 'Cancelled';
+    $canAddRecord = $maintenance->status === 'In Progress';
 
 @endphp
 
@@ -25,13 +25,25 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('maintenance.index') }}" class="btn">
+        
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index') }}" class="btn">
             &larr; Back to Maintenance
         </a>
+@endif
+{{-- /A7105 --}}
 
-        <a href="{{ route('maintenance.edit', $maintenance->maintenance_schedule_id) }}" class="btn primary">
-            Edit Schedule
-        </a>
+
+        @if(in_array($maintenance->status, ['Scheduled', 'In Progress'], true))
+            
+{{-- A7105:maintenance.edit --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.edit'))
+<a href="{{ route('maintenance.edit', $maintenance->maintenance_schedule_id) }}" class="btn primary">Edit Schedule</a>
+@endif
+{{-- /A7105 --}}
+
+        @endif
     </div>
 </div>
 
@@ -42,6 +54,8 @@
 @if(session('error'))
     <div class="alert error">{{ session('error') }}</div>
 @endif
+
+@include('maintenance._workflow')
 
 {{-- OVERVIEW --}}
 <div class="mt-grid">
@@ -164,6 +178,80 @@
 </div>
 
 
+{{-- FOLLOW-UP ACTION --}}
+@if($canFollowup)
+<section class="card mt-block">
+    <div class="card-head"><div>
+        <h3>Maintenance Follow-up</h3>
+        <p>The latest result requires additional work. The completed record remains read-only.</p>
+    </div></div>
+    <div class="card-body">
+        <div class="mt-followup-action">
+            <div>
+                <strong>{{ $lastRecord?->result }}</strong>
+                <p>Keep the original maintenance record and create a separate Corrective schedule for further work.</p>
+            </div>
+            @if($followupSchedule)
+                
+{{-- A7105:maintenance.show --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.show'))
+<a class="btn" href="{{ route('maintenance.show', $followupSchedule->getKey()) }}">View Follow-up Schedule</a>
+@endif
+{{-- /A7105 --}}
+
+            @else
+                
+{{-- A7105:maintenance.create --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.create'))
+<a class="btn primary" href="{{ route('maintenance.create', ['followup_from' => $maintenance->getKey()]) }}">+ Create Follow-up</a>
+@endif
+{{-- /A7105 --}}
+
+            @endif
+        </div>
+    </div>
+</section>
+@endif
+
+{{-- NEXT PREVENTIVE MAINTENANCE --}}
+@if($canScheduleNextPreventive)
+<section class="card mt-block">
+    <div class="card-head"><div>
+        <h3>Next Preventive Maintenance</h3>
+        <p>Schedule the next periodic inspection without changing this completed record.</p>
+    </div></div>
+    <div class="card-body">
+        <div class="mt-followup-action">
+            <div>
+                <strong>Preventive cycle</strong>
+                <p>The last result was {{ $lastRecord?->result }}. Choose an interval and confirm the next appointment date.</p>
+            </div>
+            @if($nextPreventiveSchedule)
+                
+{{-- A7105:maintenance.show --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.show'))
+<a class="btn" href="{{ route('maintenance.show', $nextPreventiveSchedule->getKey()) }}">View Next Preventive Schedule</a>
+@endif
+{{-- /A7105 --}}
+
+            @else
+                <div class="mt-recurrence-links" aria-label="Choose next preventive interval">
+                    @foreach([3, 6, 12] as $months)
+                        
+{{-- A7105:maintenance.create --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.create'))
+<a class="btn" href="{{ route('maintenance.create', ['recurring_from' => $maintenance->getKey(), 'recurring_months' => $months]) }}">+ {{ $months }} Months</a>
+@endif
+{{-- /A7105 --}}
+
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- DEVICE --}}
 <section class="card mt-block">
     <div class="card-head">
@@ -241,12 +329,18 @@
             </button>
 
             @if($canAddRecord)
-                <a
+                
+{{-- A7105:maintenance.records.create --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.records.create'))
+<a
                     href="{{ route('maintenance.records.create', $maintenance->maintenance_schedule_id) }}"
                     class="mt-btn-add"
                 >
                     + Add Maintenance Record
                 </a>
+@endif
+{{-- /A7105 --}}
+
             @endif
 
         </div>
@@ -280,7 +374,11 @@
                     @if($canAddRecord)
                         Log the first activity using the + Add Maintenance Record button above.
                     @else
-                        This schedule is cancelled, so records can no longer be added.
+                        @if($maintenance->status === 'Scheduled')
+                            Start maintenance to add records.
+                        @else
+                            This schedule is finalized; its records are read-only.
+                        @endif
                     @endif
                 </span>
             </div>
@@ -365,12 +463,18 @@
             </div>
 
             @if($canAddRecord)
-                <a
+                
+{{-- A7105:maintenance.records.create --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.records.create'))
+<a
                     href="{{ route('maintenance.records.create', $maintenance->maintenance_schedule_id) }}"
                     class="mt-btn-add"
                 >
                     + Add Maintenance Record
                 </a>
+@endif
+{{-- /A7105 --}}
+
             @endif
 
         </div>
@@ -467,6 +571,6 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
-@include('maintenance._styles')
+@include('maintenance._style')
 
 @endsection

@@ -12,9 +12,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('stock-movements.index') }}" class="btn">
+        
+{{-- A7105:stock-movements.index --}}
+@if(\App\Support\CrmViewAction::allows('stock-movements.index'))
+<a href="{{ route('stock-movements.index') }}" class="btn">
             ← Back to Stock Movements
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -42,7 +48,10 @@
     </div>
 
     <div class="card-body sm-create-body">
-        <form
+        
+{{-- A7105:stock-movements.store --}}
+@if(\App\Support\CrmViewAction::allows('stock-movements.store'))
+<form
             method="POST"
             action="{{ route('stock-movements.store') }}"
             id="stockMovementForm">
@@ -279,9 +288,15 @@
 
                     {{-- FORM ACTIONS --}}
                     <div class="sm-form-actions">
-                        <a href="{{ route('stock-movements.index') }}" class="btn">
+                        
+{{-- A7105:stock-movements.index --}}
+@if(\App\Support\CrmViewAction::allows('stock-movements.index'))
+<a href="{{ route('stock-movements.index') }}" class="btn">
                             Cancel
                         </a>
+@endif
+{{-- /A7105 --}}
+
 
                         <button
                             type="submit"
@@ -365,6 +380,9 @@
 
             </div>
         </form>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 

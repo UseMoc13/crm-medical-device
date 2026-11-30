@@ -47,9 +47,19 @@
     <div class="actions">
         <button type="button" class="btn" onclick="window.print()">Print</button>
 
-        <a href="{{ route('reports.export.invoices', $currentRange) }}" class="btn primary">
-            Export Invoices (CSV)
-        </a>
+        @if($canExportInvoiceCsv)
+            
+{{-- A7105:reports.export.invoices --}}
+@if(\App\Support\CrmViewAction::allows('reports.export.invoices'))
+<a href="{{ route('reports.export.invoices', $currentRange) }}" class="btn primary">
+                Export Invoices (CSV)
+            </a>
+@endif
+{{-- /A7105 --}}
+
+        @else
+            <span class="btn" title="Invoice View permission and full Invoice scope required" aria-disabled="true">Export Invoices (CSV) — Restricted</span>
+        @endif
     </div>
 </div>
 
@@ -88,12 +98,18 @@
             <span>Quick select:</span>
 
             @foreach($presets as $name => $range)
-                <a
+                
+{{-- A7105:reports.index --}}
+@if(\App\Support\CrmViewAction::allows('reports.index'))
+<a
                     href="{{ route('reports.index', $range) }}"
                     class="rp-preset {{ $range === $currentRange ? 'active' : '' }}"
                 >
                     {{ $name }}
                 </a>
+@endif
+{{-- /A7105 --}}
+
             @endforeach
         </div>
 
@@ -101,6 +117,7 @@
 </div>
 
 
+@if($canViewFinancial)
 {{-- FINANCIAL KPI --}}
 <div class="rp-section-title">
     Financial Overview
@@ -134,6 +151,12 @@
 </div>
 
 
+@else
+<div class="card rp-block"><div class="card-head"><h3>Financial Overview</h3></div>
+    <div class="card-body"><div class="rp-empty">Financial Overview restricted for this account.</div></div></div>
+@endif
+
+@if($canViewOperations)
 {{-- SERVICE KPI --}}
 <div class="rp-section-title">Service Overview</div>
 
@@ -172,6 +195,12 @@
 </div>
 
 
+@else
+<div class="card rp-block"><div class="card-head"><h3>Service Overview</h3></div>
+    <div class="card-body"><div class="rp-empty">Service Overview restricted for this account.</div></div></div>
+@endif
+
+@if($canViewFinancial)
 {{-- MONTHLY CHART --}}
 <section class="card rp-block" style="margin-top:26px">
     <div class="card-head">
@@ -217,9 +246,15 @@
 </section>
 
 
+@else
+<div class="card rp-block"><div class="card-head"><h3>Revenue by Month</h3></div>
+    <div class="card-body"><div class="rp-empty">Revenue by Month restricted for this account.</div></div></div>
+@endif
+
 {{-- STATUS + CUSTOMERS --}}
 <div class="rp-grid">
 
+    @if($canViewFinancial)
     <section class="card rp-block">
         <div class="card-head">
             <div>
@@ -241,6 +276,10 @@
             ])
         </div>
     </section>
+    @else
+    <section class="card rp-block"><div class="card-head"><h3>Invoices by Status</h3></div>
+        <div class="card-body"><div class="rp-empty">Invoices by Status restricted for this account.</div></div></section>
+    @endif
 
     <section class="card rp-block">
         <div class="card-head">
@@ -251,6 +290,7 @@
         </div>
 
         <div class="card-body">
+            @if($canViewReportDetails)
             @include('reports._bars', [
                 'rows' => $topCustomers->map(fn ($row) => [
                     'label' => $row->name,
@@ -261,6 +301,9 @@
                 ]),
                 'emptyText' => 'No issued invoices in this period.',
             ])
+            @else
+                <div class="rp-empty">Invoice details restricted for this account.</div>
+            @endif
         </div>
     </section>
 
@@ -279,6 +322,7 @@
         </div>
 
         <div class="card-body">
+            @if($canViewReportDetails)
             @include('reports._bars', [
                 'rows' => $topProducts->map(fn ($row) => [
                     'label' => $row->name,
@@ -288,9 +332,13 @@
                 ]),
                 'emptyText' => 'No product sales in this period.',
             ])
+            @else
+                <div class="rp-empty">Invoice details restricted for this account.</div>
+            @endif
         </div>
     </section>
 
+    @if($canViewPipeline)
     <section class="card rp-block">
         <div class="card-head">
             <div>
@@ -312,10 +360,15 @@
             ])
         </div>
     </section>
+    @else
+    <section class="card rp-block"><div class="card-head"><h3>Sales Pipeline</h3></div>
+        <div class="card-body"><div class="rp-empty">Sales Pipeline restricted for this account.</div></div></section>
+    @endif
 
 </div>
 
 
+@if($canViewOperations)
 {{-- SERVICE DETAIL --}}
 <div class="rp-grid" style="margin-top:18px">
 
@@ -388,6 +441,12 @@
 </div>
 
 
+@else
+<div class="card rp-block"><div class="card-head"><h3>Service & Maintenance</h3></div>
+    <div class="card-body"><div class="rp-empty">Service & Maintenance restricted for this account.</div></div></div>
+@endif
+
+@if($canViewWarranty)
 {{-- WARRANTY --}}
 <section class="card rp-block" style="margin-top:18px">
     <div class="card-head">
@@ -432,6 +491,11 @@
 
     </div>
 </section>
+
+@else
+<div class="card rp-block"><div class="card-head"><h3>Warranty Status</h3></div>
+    <div class="card-body"><div class="rp-empty">Warranty Status restricted for this account.</div></div></div>
+@endif
 
 @include('reports._styles')
 

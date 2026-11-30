@@ -11,9 +11,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('maintenance.show', $maintenance->maintenance_schedule_id) }}" class="btn">
+        
+{{-- A7105:maintenance.show --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.show'))
+<a href="{{ route('maintenance.show', $maintenance->maintenance_schedule_id) }}" class="btn">
             ← Back to Maintenance
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -41,6 +47,6 @@
     </div>
 </div>
 
-@include('maintenance._styles')
+@include('maintenance._style')
 
 @endsection

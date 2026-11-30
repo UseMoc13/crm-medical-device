@@ -18,39 +18,32 @@
 
 
     <div class="actions">
+        @if(auth()->check() && app(\App\Services\CrmPermissionResolver::class)->isSuperAdmin(auth()->user()))
+            
+{{-- A7105:organization.index --}}
+@if(\App\Support\CrmViewAction::allows('organization.index'))
+<a href="{{ route('organization.index') }}" class="btn">Organization Structure</a>
+@endif
+{{-- /A7105 --}}
 
-        <a
+        @endif
+
+        
+{{-- A7105:roles.create --}}
+@if(\App\Support\CrmViewAction::allows('roles.create'))
+<a
             href="{{ route('roles.create') }}"
             class="btn primary"
         >
             + New Role
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
 </div>
-
-
-@if(session('success'))
-
-<div class="alert success">
-
-    {{ session('success') }}
-
-</div>
-
-@endif
-
-
-@if(session('error'))
-
-<div class="alert error">
-
-    {{ session('error') }}
-
-</div>
-
-@endif
 
 
 <div class="card">
@@ -104,7 +97,10 @@
 
                 @if(request('search'))
 
-                    <a
+                    
+{{-- A7105:roles.index --}}
+@if(\App\Support\CrmViewAction::allows('roles.index'))
+<a
                         href="{{ route(
                             'roles.index',
                             request()->except(
@@ -117,6 +113,9 @@
                     >
                         ×
                     </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -201,12 +200,18 @@
                 'direction'
             ]))
 
-                <a
+                
+{{-- A7105:roles.index --}}
+@if(\App\Support\CrmViewAction::allows('roles.index'))
+<a
                     href="{{ route('roles.index') }}"
                     class="btn role-reset-button"
                 >
                     Reset
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 
@@ -289,7 +294,10 @@
 
                         <td>
 
-                            <a
+                            
+{{-- A7105:roles.show --}}
+@if(\App\Support\CrmViewAction::allows('roles.show'))
+<a
                                 href="{{ route(
                                     'roles.show',
                                     $role
@@ -302,6 +310,9 @@
                                 </strong>
 
                             </a>
+@endif
+{{-- /A7105 --}}
+
 
                         </td>
 
@@ -406,7 +417,10 @@
 
                                 {{-- View --}}
 
-                                <a
+                                
+{{-- A7105:roles.show --}}
+@if(\App\Support\CrmViewAction::allows('roles.show'))
+<a
                                     href="{{ route(
                                         'roles.show',
                                         $role
@@ -417,11 +431,17 @@
                                 >
                                     👁
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                                 {{-- Edit --}}
 
-                                <a
+                                
+{{-- A7105:roles.edit --}}
+@if(\App\Support\CrmViewAction::allows('roles.edit'))
+<a
                                     href="{{ route(
                                         'roles.edit',
                                         $role
@@ -432,11 +452,17 @@
                                 >
                                     ✎
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                                 {{-- Delete --}}
 
-                                <form
+                                
+{{-- A7105:roles.destroy --}}
+@if(\App\Support\CrmViewAction::allows('roles.destroy'))
+<form
                                     action="{{ route(
                                         'roles.destroy',
                                         $role
@@ -461,6 +487,9 @@
                                     </button>
 
                                 </form>
+@endif
+{{-- /A7105 --}}
+
 
                             </div>
 
@@ -1278,6 +1307,18 @@
     }
 
 }
+
+
+/* A6.3: consistent thin dividers; wrapper is the only external outline. */
+.table-wrap.roles-table-wrap {border:1px solid #e5eaf1 !important; border-radius:10px; overflow:hidden auto !important;}
+.table-wrap.roles-table-wrap table.roles-table {border:0 !important; border-collapse:collapse !important;}
+.table-wrap.roles-table-wrap .roles-table thead th {border:0 !important; border-bottom:1px solid #e5eaf1 !important; background:#f8fafc !important; padding:12px 13px;}
+.table-wrap.roles-table-wrap .roles-table thead th + th {border-left:1px solid #f0f3f8 !important;}
+.table-wrap.roles-table-wrap .roles-table tbody td {border:0 !important; border-bottom:1px solid #edf1f5 !important; padding:12px 13px; height:auto !important;}
+.table-wrap.roles-table-wrap .roles-table tbody td + td {border-left:1px solid #f5f6f9 !important;}
+.table-wrap.roles-table-wrap .roles-table tbody tr:last-child td {border-bottom:0 !important;}
+.table-wrap.roles-table-wrap .roles-table .role-user-badge,
+.table-wrap.roles-table-wrap .roles-table .role-user-badge.empty {display:inline-flex !important; width:auto !important; height:auto !important; min-height:0 !important; max-height:26px !important; min-width:0 !important; padding:4px 9px !important; border-radius:6px !important; line-height:1.25 !important; font-size:11px !important; margin:0 !important; vertical-align:middle !important;}
 
 </style>
 

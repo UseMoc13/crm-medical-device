@@ -11,7 +11,13 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('invoices.index') }}" class="btn">← Back to Invoices</a>
+        
+{{-- A7105:invoices.index --}}
+@if(\App\Support\CrmViewAction::allows('invoices.index'))
+<a href="{{ route('invoices.index') }}" class="btn">← Back to Invoices</a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 

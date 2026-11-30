@@ -19,11 +19,17 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:brands.create --}}
+@if(\App\Support\CrmViewAction::allows('brands.create'))
+<a
             href="{{ route('brands.create') }}"
             class="btn primary">
             + New Brand
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -141,7 +147,10 @@ BRAND LIST
 
                 @if(request('search'))
 
-                <a
+                
+{{-- A7105:brands.index --}}
+@if(\App\Support\CrmViewAction::allows('brands.index'))
+<a
                     href="{{ route(
                         'brands.index',
                         request()->except(
@@ -155,6 +164,9 @@ BRAND LIST
                     ×
 
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -176,13 +188,19 @@ BRAND LIST
 
             @if(request('search'))
 
-            <a
+            
+{{-- A7105:brands.index --}}
+@if(\App\Support\CrmViewAction::allows('brands.index'))
+<a
                 href="{{ route('brands.index') }}"
                 class="btn brand-reset-button">
 
                 Reset
 
             </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 
@@ -249,7 +267,10 @@ BRAND LIST
 
                         <td>
 
-                            <a
+                            
+{{-- A7105:brands.show --}}
+@if(\App\Support\CrmViewAction::allows('brands.show'))
+<a
                                 href="{{ route(
                                     'brands.show',
                                     $brand
@@ -261,6 +282,9 @@ BRAND LIST
                                 </strong>
 
                             </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                             <div class="brand-id">
@@ -433,7 +457,10 @@ BRAND LIST
 
                         <td>
                                 <div class="table-actions">
-                                    <a
+                                    
+{{-- A7105:brands.show --}}
+@if(\App\Support\CrmViewAction::allows('brands.show'))
+<a
                                         href="{{ route('brands.show', $brand->brand_id) }}"
                                         class="action-btn view"
                                         title="View"
@@ -444,8 +471,14 @@ BRAND LIST
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:brands.edit --}}
+@if(\App\Support\CrmViewAction::allows('brands.edit'))
+<a
                                         href="{{ route('brands.edit', $brand->brand_id) }}"
                                         class="action-btn edit"
                                         title="Edit"
@@ -456,8 +489,14 @@ BRAND LIST
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:brands.destroy --}}
+@if(\App\Support\CrmViewAction::allows('brands.destroy'))
+<form
                                         action="{{ route('brands.destroy', $brand->brand_id) }}"
                                         method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this Brand?')"
@@ -479,6 +518,9 @@ BRAND LIST
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
                                 </div>
                             </td>
 

@@ -8,7 +8,13 @@
             <div><small>Start Date</small><strong>{{ $ticketWarrantyCoverage['start_date'] }}</strong></div>
             <div><small>End Date</small><strong>{{ $ticketWarrantyCoverage['end_date'] }}</strong></div>
         </div>
-        <a class="btn" href="{{ route('warranties.show', $ticketWarrantyCoverage['warranty_id']) }}">View Warranty</a>
+        
+{{-- A7105:warranties.show --}}
+@if(\App\Support\CrmViewAction::allows('warranties.show'))
+<a class="btn" href="{{ route('warranties.show', $ticketWarrantyCoverage['warranty_id']) }}">View Warranty</a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 @else

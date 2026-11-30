@@ -9,9 +9,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('warranties.create') }}" class="btn primary">
+        
+{{-- A7105:warranties.create --}}
+@if(\App\Support\CrmViewAction::allows('warranties.create'))
+<a href="{{ route('warranties.create') }}" class="btn primary">
             + Create Warranty
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -70,9 +76,15 @@
                 Filter
             </button>
 
-            <a href="{{ route('warranties.index') }}" class="btn">
+            
+{{-- A7105:warranties.index --}}
+@if(\App\Support\CrmViewAction::allows('warranties.index'))
+<a href="{{ route('warranties.index') }}" class="btn">
                 Reset
             </a>
+@endif
+{{-- /A7105 --}}
+
         </form>
 
         <div class="table-wrap warranty-table-wrap">
@@ -150,7 +162,10 @@
 
                             <td>
                                 <div class="table-actions">
-                                    <a
+                                    
+{{-- A7105:warranties.show --}}
+@if(\App\Support\CrmViewAction::allows('warranties.show'))
+<a
                                         href="{{ route('warranties.show', $warranty->warranty_id) }}"
                                         class="action-btn view"
                                         title="View"
@@ -161,8 +176,14 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:warranties.edit --}}
+@if(\App\Support\CrmViewAction::allows('warranties.edit'))
+<a
                                         href="{{ route('warranties.edit', $warranty->warranty_id) }}"
                                         class="action-btn edit"
                                         title="Edit"
@@ -173,8 +194,14 @@
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:warranties.destroy --}}
+@if(\App\Support\CrmViewAction::allows('warranties.destroy'))
+<form
                                         action="{{ route('warranties.destroy', $warranty->warranty_id) }}"
                                         method="POST"
                                         class="warranty-delete-form" data-number="{{ $warranty->warranty_number }}"
@@ -196,6 +223,9 @@
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
                                 </div>
                             </td>
                         </tr>
