@@ -175,6 +175,11 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
         self::assertSame([], $view['dashboardAlerts']);
         self::assertNull($view['dashboardFinance']);
         self::assertTrue($view['recentActivities']->isEmpty());
+        self::assertArrayHasKey('count_chart', $view['dashboardWidgetOptions']);
+        self::assertArrayHasKey('personal', $view['dashboardCountCharts']);
+        self::assertArrayHasKey('sales', $view['dashboardCountCharts']);
+        self::assertArrayNotHasKey('finance_chart', $view['dashboardWidgetOptions']);
+        self::assertArrayNotHasKey('recent_activities', $view['dashboardWidgetOptions']);
     }
 
     public function test_custom_role_own_leads_are_scoped_and_view_only_shortcut_works(): void
@@ -386,6 +391,41 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
             array_column($data['dashboardLinks'], 'route')
         );
         self::assertNotContains('users.index', array_column($data['dashboardLinks'], 'route'));
+    }
+
+    public function test_invoice_period_changes_only_authorized_financial_kpis(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-30 11:00:00');
+        try {
+            $this->role('fin', 'Custom Billing Reviewer');
+            $this->assign('u1', 'fin');
+            $this->grant('fin', 'billing.access');
+            $this->grant('fin', 'crm_page.invoices.view', 'all');
+            DB::table('invoices')->insert([
+                ['invoice_id' => 'nov', 'invoice_date' => '2026-11-20', 'due_date' => '2026-11-25', 'status' => 'Sent', 'total_amount' => 100000],
+                ['invoice_id' => 'oct', 'invoice_date' => '2026-10-20', 'due_date' => '2026-11-10', 'status' => 'Paid', 'total_amount' => 200000],
+            ]);
+            $this->actor();
+
+            request()->query->set('invoice_period', 'month_to_date');
+            $month = app(CrmDashboardViewData::class)->forCurrentUser();
+            self::assertSame('month_to_date', $month['dashboardPeriod']['key']);
+            self::assertSame('Rp 100.000', $month['dashboardFinance']['display']['outstanding']);
+            self::assertSame('Rp 0', $month['dashboardFinance']['display']['paid']);
+            self::assertSame('Rp 100.000', $month['dashboardAlerts'][0]['value']);
+
+            request()->query->set('invoice_period', 'year_to_date');
+            $year = app(CrmDashboardViewData::class)->forCurrentUser();
+            self::assertSame('year_to_date', $year['dashboardPeriod']['key']);
+            self::assertSame('Rp 200.000', $year['dashboardFinance']['display']['paid']);
+            self::assertSame('Rp 100.000', $year['dashboardFinance']['display']['outstanding']);
+
+            request()->query->set('invoice_period', ['invalid']);
+            $invalid = app(CrmDashboardViewData::class)->forCurrentUser();
+            self::assertSame('year_to_date', $invalid['dashboardPeriod']['key']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
     }
 
     public function test_finance_aggregate_and_alert_require_explicit_all_scope_and_page_grant(): void
