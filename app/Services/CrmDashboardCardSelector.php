@@ -67,23 +67,24 @@ final class CrmDashboardCardSelector
         $usedFamilies = [];
         $usedKeys = [];
 
-        // Pass 1: one card per module, so a multi-role user does not get a
-        // dashboard full of invoice variants or repeated ticket counts.
-        foreach ($ranked as $entry) {
-            if (isset($usedFamilies[$entry['family']])) continue;
-            $chosen[] = $entry['card'];
-            $usedFamilies[$entry['family']] = true;
-            $usedKeys[$entry['card']['key']] = true;
-            if (count($chosen) >= $limit) return $chosen;
-        }
+        // Prefer ANY active value to an unrelated zero. Within each activity
+        // tier, diversify business modules before showing a second KPI for
+        // the same module. This avoids four zero cards for an unassigned admin.
+        foreach ([true, false] as $activeTier) {
+            foreach ([true, false] as $newFamilyTier) {
+                foreach ($ranked as $entry) {
+                    $key = $entry['card']['key'];
+                    if (isset($usedKeys[$key])) continue;
+                    if ((($entry['card']['active'] ?? false) === true) !== $activeTier) continue;
+                    $alreadyHasFamily = isset($usedFamilies[$entry['family']]);
+                    if ($newFamilyTier === $alreadyHasFamily) continue;
 
-        // Pass 2: roles with access to just one module can fill empty slots
-        // with additional authorized metrics from that module.
-        foreach ($ranked as $entry) {
-            if (isset($usedKeys[$entry['card']['key']])) continue;
-            $chosen[] = $entry['card'];
-            $usedKeys[$entry['card']['key']] = true;
-            if (count($chosen) >= $limit) break;
+                    $chosen[] = $entry['card'];
+                    $usedFamilies[$entry['family']] = true;
+                    $usedKeys[$key] = true;
+                    if (count($chosen) >= $limit) return $chosen;
+                }
+            }
         }
         return $chosen;
     }
