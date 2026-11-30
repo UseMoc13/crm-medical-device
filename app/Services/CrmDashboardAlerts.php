@@ -65,8 +65,8 @@ final class CrmDashboardAlerts
         $alerts = [];
 
         foreach (self::ALERTS as $key => $config) {
-            $metric = $metrics[$key] ?? [];
-            if (($metric['status'] ?? null) !== 'visible'
+            $metric = $metrics[$key] ?? null;
+            if (!is_array($metric) || ($metric['status'] ?? null) !== 'visible'
                 || ($metric['unit'] ?? null) !== $config['unit']) {
                 continue;
             }
