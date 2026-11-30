@@ -180,6 +180,16 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
         self::assertArrayHasKey('workload_donut', $view['dashboardVisualizations']);
         self::assertArrayHasKey('workload_donut', $view['dashboardWidgetOptions']);
         self::assertSame(1, $view['dashboardVisualizations']['workload_donut']['total']);
+        // D9: Personal work is promoted while duplicate and empty panels
+        // remain available in Customize, not enabled by default.
+        self::assertTrue($view['dashboardWidgetOptions']['kpi_cards']['default']);
+        self::assertTrue($view['dashboardWidgetOptions']['action_center']['default']);
+        self::assertTrue($view['dashboardWidgetOptions']['quick_actions']['default']);
+        self::assertTrue($view['dashboardWidgetOptions']['workload_donut']['default']);
+        self::assertFalse($view['dashboardWidgetOptions']['count_chart']['default']);
+        self::assertFalse($view['dashboardWidgetOptions']['all_kpis']['default']);
+        self::assertFalse($view['dashboardWidgetOptions']['module_directory']['default']);
+        self::assertFalse($view['dashboardWidgetOptions']['workload_overview']['default']);
         self::assertArrayNotHasKey('sales_comparison', $view['dashboardVisualizations']);
         self::assertArrayNotHasKey('operations_comparison', $view['dashboardVisualizations']);
         self::assertArrayNotHasKey('collection_gauge', $view['dashboardVisualizations']);
@@ -409,6 +419,10 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
         self::assertSame([], $data['dashboardAllKpis']);
         self::assertSame([], $data['dashboardPersonalBreakdown']);
         self::assertSame([], $data['dashboardVisualizations']);
+        self::assertTrue($data['dashboardWidgetOptions']['quick_actions']['default']);
+        self::assertTrue($data['dashboardWidgetOptions']['announcements']['default']);
+        self::assertArrayNotHasKey('kpi_cards', $data['dashboardWidgetOptions']);
+        self::assertFalse($data['dashboardWidgetOptions']['module_directory']['default']);
         self::assertArrayNotHasKey('workload_donut', $data['dashboardWidgetOptions']);
         self::assertArrayNotHasKey('collection_gauge', $data['dashboardWidgetOptions']);
         self::assertNotContains('invoices.index', array_column($data['dashboardModuleDirectory'], 'route'));
@@ -443,6 +457,9 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
             self::assertSame('Rp 200.000', $year['dashboardFinance']['display']['paid']);
             self::assertSame('Rp 100.000', $year['dashboardFinance']['display']['outstanding']);
             self::assertArrayHasKey('collection_gauge', $year['dashboardWidgetOptions']);
+            self::assertTrue($year['dashboardWidgetOptions']['finance_chart']['default']);
+            self::assertFalse($year['dashboardWidgetOptions']['collection_gauge']['default']);
+            self::assertFalse($year['dashboardWidgetOptions']['operational_overview']['default']);
             self::assertEqualsWithDelta(66.7, $year['dashboardVisualizations']['collection_gauge']['percent'], 0.01);
 
             request()->query->set('invoice_period', ['invalid']);
