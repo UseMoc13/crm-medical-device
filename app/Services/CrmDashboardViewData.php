@@ -67,19 +67,24 @@ final class CrmDashboardViewData
                 }
             }
         }
-        $links = $this->widgets->quickLinks($actor, 6, array_merge(
-            array_column($alerts, 'route'),
-            array_map(
-                static fn (array $item): string => str_replace('.show', '.index', $item['route']),
-                $work['items']
-            ),
-            array_column($dashboardKpis, 'route')
-        ));
-
-        // D7: More optional sections without additional business-data queries.
-        // All inputs have already passed the existing permission/data-scope
-        // checks; this is presentation-only and cannot grant page access.
+        // D7 reuses one authorized route discovery for both Quick Actions
+        // and Module Directory, avoiding a second set of RBAC lookups.
         $moduleDirectory = $this->widgets->quickLinks($actor, 30);
+        $links = CrmDashboardWidgetCatalog::prioritizeLinks(
+            $moduleDirectory,
+            array_merge(
+                array_column($alerts, 'route'),
+                array_map(
+                    static fn (array $item): string => str_replace('.show', '.index', $item['route']),
+                    $work['items']
+                ),
+                array_column($dashboardKpis, 'route')
+            ),
+            6
+        );
+
+        // All optional sections only use existing permission/scope decisions.
+        // Browser-side widget positioning never grants page access.
         $allKpis = [];
         foreach (array_merge($work['kpis'], $this->widgets->metricCards($metrics, 30)) as $metric) {
             if (!isset($metric['key'], $metric['label'], $metric['value'], $metric['route'])) continue;
