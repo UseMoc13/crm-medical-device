@@ -85,6 +85,15 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
             $t->string('status');
             $t->decimal('total_amount', 18, 2);
         });
+        Schema::create('inventories', function (Blueprint $t) {
+            $t->string('inventory_id')->primary();
+            $t->integer('quantity');
+            $t->integer('minimum_stock')->nullable();
+        });
+        Schema::create('deliveries', function (Blueprint $t) {
+            $t->string('delivery_id')->primary();
+            $t->string('status');
+        });
 
         DB::table('users')->insert([
             ['user_id' => 'u1', 'name' => 'User One', 'email' => 'u1@example.test', 'password' => 'unused', 'branch_id' => 'b1'],
@@ -310,6 +319,73 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
         $this->assign('u1', 'real');
         self::assertTrue($permissions->isSuperAdmin($user));
         self::assertTrue(app(CrmDashboardWidgetCatalog::class)->routeAllowed($user, 'users.index'));
+    }
+
+    public function test_warehouse_only_role_sees_low_stock_alert_but_not_finance(): void
+    {
+        $this->role('warehouse', 'Warehouse Operator');
+        $this->assign('u1', 'warehouse');
+        $this->grant('warehouse', 'inventory.access');
+        $this->grant('warehouse', 'crm_page.inventories.view', 'all');
+        DB::table('inventories')->insert([
+            ['inventory_id' => 's1', 'quantity' => 3, 'minimum_stock' => 10],
+            ['inventory_id' => 's2', 'quantity' => 11, 'minimum_stock' => 10],
+            ['inventory_id' => 's3', 'quantity' => 0, 'minimum_stock' => null],
+        ]);
+
+        $user = $this->actor();
+        $metrics = app(CrmScopedKpiQuery::class)->run()['metrics'];
+        self::assertSame(1, $metrics['inventory.below_minimum']['value']);
+        self::assertSame('restricted', $metrics['invoices.overdue']['status']);
+        self::assertSame(
+            ['inventory.below_minimum'],
+            array_column(app(CrmDashboardAlerts::class)->forUser($user, $metrics), 'key')
+        );
+        $links = app(CrmDashboardWidgetCatalog::class)->quickLinks($user, 6, ['inventories.index']);
+        self::assertContains('inventories.index', array_column($links, 'route'));
+        self::assertNotContains('invoices.index', array_column($links, 'route'));
+        self::assertNotContains('stock-movements.create', array_column($links, 'route'));
+    }
+
+    public function test_delivery_view_only_role_gets_shipment_kpi_without_other_modules(): void
+    {
+        $this->role('delivery', 'Delivery Review');
+        $this->assign('u1', 'delivery');
+        $this->grant('delivery', 'delivery.access');
+        $this->grant('delivery', 'crm_page.deliveries.view', 'all');
+        DB::table('deliveries')->insert([
+            ['delivery_id' => 'd1', 'status' => 'in_transit'],
+            ['delivery_id' => 'd2', 'status' => 'pending'],
+            ['delivery_id' => 'd3', 'status' => 'delivered'],
+        ]);
+
+        $user = $this->actor();
+        $metrics = app(CrmScopedKpiQuery::class)->run()['metrics'];
+        self::assertSame(1, $metrics['deliveries.in_transit']['value']);
+        self::assertSame('restricted', $metrics['inventory.below_minimum']['status']);
+        self::assertSame('restricted', $metrics['invoices.overdue']['status']);
+        self::assertTrue(app(CrmDashboardWidgetCatalog::class)->routeAllowed($user, 'deliveries.index'));
+        self::assertFalse(app(CrmDashboardWidgetCatalog::class)->routeAllowed($user, 'users.index'));
+    }
+
+    public function test_announcement_only_custom_role_gets_no_business_metrics(): void
+    {
+        $this->role('notice', 'Internal Communications');
+        $this->assign('u1', 'notice');
+        $this->grant('notice', 'announcements.manage');
+        $this->grant('notice', 'crm_page.announcement_management.view');
+
+        $user = $this->actor();
+        $data = app(CrmDashboardViewData::class)->forCurrentUser();
+        self::assertSame([], $data['dashboardKpis']);
+        self::assertSame([], $data['dashboardAlerts']);
+        self::assertNull($data['dashboardFinance']);
+        self::assertSame([], $data['dashboardWork']);
+        self::assertContains(
+            'announcement-management.index',
+            array_column($data['dashboardLinks'], 'route')
+        );
+        self::assertNotContains('users.index', array_column($data['dashboardLinks'], 'route'));
     }
 
     public function test_finance_aggregate_and_alert_require_explicit_all_scope_and_page_grant(): void
