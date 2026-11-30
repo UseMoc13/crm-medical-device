@@ -35,16 +35,14 @@ final class CrmDashboardViewData
         $cards = self::present($metrics); // Preserve the pre-D1 presentation contract.
         $work = $this->work->forUser($actor);
 
-        // Personal assignments precede available, explicitly scoped global KPIs.
-        // Never create duplicates when a user holds several roles.
-        $dashboardKpis = [];
-        $families = [];
-        foreach (array_merge($work['kpis'], $this->widgets->metricCards($metrics)) as $card) {
-            if (isset($families[$card['family']])) continue;
-            $families[$card['family']] = true;
-            $dashboardKpis[] = $card;
-            if (count($dashboardKpis) === 4) break;
-        }
+        // D2: Active personal work is preferred, but zero assignments must
+        // never hide useful operational metrics (e.g. for Super Admin).
+        // Restriction and row-scope decisions remain with CrmScopedKpiQuery.
+        $dashboardKpis = CrmDashboardCardSelector::select(
+            $work['kpis'],
+            $this->widgets->metricCards($metrics),
+            4
+        );
 
         return [
             'dashboardKpis' => $dashboardKpis,
