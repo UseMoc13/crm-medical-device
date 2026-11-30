@@ -66,6 +66,11 @@ final class CrmDashboardLayoutAdvisor
             if ($chartCount >= 2) {
                 break;
             }
+            // Generic count bars overlap a specialized comparison or
+            // workload composition chart, so use them only as a fallback.
+            if ($key === 'count_chart' && $chartCount > 0) {
+                continue;
+            }
             if (!in_array($key, $activeCharts, true) || !isset($available[$key])) {
                 continue;
             }
