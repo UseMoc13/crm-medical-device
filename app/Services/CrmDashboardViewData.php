@@ -76,6 +76,22 @@ final class CrmDashboardViewData
             array_column($dashboardKpis, 'route')
         ));
 
+        // D7: More optional sections without additional business-data queries.
+        // All inputs have already passed the existing permission/data-scope
+        // checks; this is presentation-only and cannot grant page access.
+        $moduleDirectory = $this->widgets->quickLinks($actor, 30);
+        $allKpis = [];
+        foreach (array_merge($work['kpis'], $this->widgets->metricCards($metrics, 30)) as $metric) {
+            if (!isset($metric['key'], $metric['label'], $metric['value'], $metric['route'])) continue;
+            $allKpis[$metric['key']] ??= $metric;
+        }
+        $allKpis = array_values($allKpis);
+        $personalBreakdown = $work['kpis'];
+        $positivePersonalWork = count(array_filter(
+            $personalBreakdown,
+            static fn (array $metric): bool => ($metric['active'] ?? false) === true
+        )) > 0;
+
         // Available layout controls are computed on the server from the same
         // authorization decisions. Client preferences cannot add permissions.
         $widgetOptions = [];
@@ -84,6 +100,9 @@ final class CrmDashboardViewData
             'action_center' => ['Action Center', 'Alerts and personal assignments', true,
                 $alerts !== [] || $work['items'] !== []],
             'quick_actions' => ['Quick Actions', 'Permitted navigation shortcuts', $links !== [], true],
+            'module_directory' => ['Module Directory', 'All permitted CRM navigation links', $moduleDirectory !== [], false],
+            'all_kpis' => ['KPI Library', 'All your available KPI metrics', $allKpis !== [], false],
+            'workload_overview' => ['Workload Overview', 'Your current assigned and owned counts', $personalBreakdown !== [], $positivePersonalWork],
             'count_chart' => ['Metrics Chart', 'Authorized counts and your personal workload', $charts !== [], $hasPositiveCharts],
             'finance_chart' => ['Finance Chart', 'Paid versus outstanding invoices', $finance !== null, true],
             'operational_overview' => ['Operational Overview', 'Additional available KPI values', $cards['salesCards'] !== [], false],
@@ -100,6 +119,9 @@ final class CrmDashboardViewData
         return [
             'dashboardKpis' => $dashboardKpis,
             'dashboardLinks' => $links,
+            'dashboardModuleDirectory' => $moduleDirectory,
+            'dashboardAllKpis' => $allKpis,
+            'dashboardPersonalBreakdown' => $personalBreakdown,
             'dashboardAlerts' => $alerts,
             'dashboardFinance' => $finance,
             'dashboardPeriod' => $period,
