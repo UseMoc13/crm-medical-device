@@ -46,22 +46,35 @@
                     <a class="dash-work-item" href="{{ route($item['route'], $item['record_id']) }}">
                         <span class="dash-work-main">
                             <strong>{{ $item['title'] }}</strong>
-                            <small>{{ $item['kind'] }}</small>
+                            <span class="dash-work-meta">
+                                <small>{{ $item['kind'] }}</small>
+                                @if(($item['display_date'] ?? '') !== '')
+                                    <small>{{ $item['date_label'] }}: {{ $item['display_date'] }}</small>
+                                @endif
+                            </span>
                         </span>
-                        @if($item['status'] !== '')
-                            <span class="dash-work-status">{{ str_replace('_', ' ', $item['status']) }}</span>
-                        @endif
+                        <span class="dash-work-badges">
+                            @if(($item['priority'] ?? '') !== '')
+                                <span class="dash-work-priority">{{ ucfirst($item['priority']) }}</span>
+                            @endif
+                            @if($item['status'] !== '')
+                                <span class="dash-work-status">{{ str_replace('_', ' ', $item['status']) }}</span>
+                            @endif
+                        </span>
                     </a>
                 @empty
                     <div class="empty">
-                        No assigned work is available for your access. Check your authorized modules for new records.
+                        There are no active tasks assigned directly to this account. Review the operational indicators or use Quick Actions to open authorized modules.
                     </div>
                 @endforelse
             </div>
         </section>
 
         <section class="card" aria-labelledby="dash-quick-actions-title">
-            <div class="card-head"><h3 id="dash-quick-actions-title">Quick Actions</h3></div>
+            <div class="card-head">
+                <h3 id="dash-quick-actions-title">Quick Actions</h3>
+                <span class="dash-section-subtitle">Relevant authorized modules</span>
+            </div>
             <div class="card-body">
                 @if(!empty($dashboardLinks))
                     <nav class="dash-quick-grid" aria-label="Authorized CRM shortcuts">
@@ -526,6 +539,13 @@
     .dash-a763-metric-value { color:#17284f; font-size:20px; font-weight:700; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
     .dash-a763-metric-hint { color:#7e899b; font-size:11px; line-height:1.5; }
     @media (max-width:640px) { .dash-a763-sales { grid-template-columns:1fr; } }
+
+    /* D3: concise, accessible task context without cross-module joins. */
+    .dash-work-meta { display:flex; flex-wrap:wrap; gap:5px 12px; color:#76869a; }
+    .dash-work-meta small { font-size:11px; line-height:1.5; }
+    .dash-work-badges { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:6px; flex-shrink:0; }
+    .dash-work-priority { border-radius:999px; padding:5px 9px; color:#90560d; background:#fff5e5; font-size:11px; white-space:nowrap; }
+    @media (max-width:560px) { .dash-work-badges { justify-content:flex-start; } }
 
     /* D2: keep activity title and supporting description readable on separate lines. */
     .dash-recent-activities .list-item > div { min-width:0; }
