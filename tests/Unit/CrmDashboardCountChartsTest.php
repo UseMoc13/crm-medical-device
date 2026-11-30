@@ -49,6 +49,32 @@ final class CrmDashboardCountChartsTest extends TestCase
         self::assertSame(0.0, $charts['sales']['items'][0]['width']);
     }
 
+    public function test_personal_workload_can_be_rendered_without_global_scope(): void
+    {
+        $charts = CrmDashboardCountCharts::fromMetrics(
+            ['leads.active' => ['status' => 'restricted']],
+            [
+                ['key' => 'personal.leads', 'count' => 3, 'value' => '3'],
+                ['key' => 'personal.activities', 'count' => 0, 'value' => '0'],
+            ]
+        );
+
+        self::assertSame(['personal'], array_keys($charts));
+        self::assertSame(['My Active Leads', 'My Upcoming Activities'], array_column($charts['personal']['items'], 'label'));
+        self::assertSame([3, 0], array_column($charts['personal']['items'], 'value'));
+        self::assertSame([100.0, 0.0], array_column($charts['personal']['items'], 'width'));
+    }
+
+    public function test_personal_metrics_without_raw_authorized_counts_are_ignored(): void
+    {
+        $charts = CrmDashboardCountCharts::fromMetrics([], [
+            ['key' => 'personal.leads', 'value' => '999'],
+            ['key' => 'personal.service_tickets', 'count' => -10],
+            ['key' => 'personal.not_registered', 'count' => 1000],
+        ]);
+        self::assertSame([], $charts);
+    }
+
     public function test_restricted_missing_and_malformed_counts_are_not_rendered(): void
     {
         $charts = CrmDashboardCountCharts::fromMetrics([
