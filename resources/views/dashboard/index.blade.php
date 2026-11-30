@@ -128,6 +128,35 @@
             <section class="card" aria-labelledby="dash-overview-title">
                 <div class="card-head"><h3 id="dash-overview-title">Operational Overview</h3></div>
                 <div class="card-body">
+                    @if(!empty($dashboardFinance))
+                        {{-- Only shown when all four finance metrics are explicitly visible. --}}
+                        <div class="dash-finance-visual">
+                            <div class="dash-finance-visual-head">
+                                <strong>Invoice Status Breakdown</strong>
+                                <small>Sent and paid invoices, year to date</small>
+                            </div>
+                            <div class="dash-finance-track"
+                                 role="img"
+                                 aria-label="Paid {{ $dashboardFinance['paid_percent'] }} percent; outstanding {{ $dashboardFinance['outstanding_percent'] }} percent">
+                                <span class="dash-finance-paid" style="width: {{ $dashboardFinance['paid_percent'] }}%"></span>
+                                <span class="dash-finance-outstanding" style="width: {{ $dashboardFinance['outstanding_percent'] }}%"></span>
+                            </div>
+                            <div class="dash-finance-legend">
+                                <div>
+                                    <span class="dash-finance-dot dash-finance-dot-paid" aria-hidden="true"></span>
+                                    Paid <strong>{{ $dashboardFinance['display']['paid'] }}</strong>
+                                </div>
+                                <div>
+                                    <span class="dash-finance-dot dash-finance-dot-outstanding" aria-hidden="true"></span>
+                                    Outstanding <strong>{{ $dashboardFinance['display']['outstanding'] }}</strong>
+                                </div>
+                            </div>
+                            <div class="dash-finance-overdue">
+                                <span>Of outstanding, {{ $dashboardFinance['overdue_percent'] }}% is overdue</span>
+                                <strong>{{ $dashboardFinance['display']['overdue'] }}</strong>
+                            </div>
+                        </div>
+                    @endif
                     <div class="dash-a763-sales" role="list" aria-label="Authorized operational indicators">
                         @foreach($salesCards as $sale)
                             <div class="dash-a763-metric" role="listitem">
@@ -573,6 +602,23 @@
     .dash-a763-metric-value { color:#17284f; font-size:20px; font-weight:700; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
     .dash-a763-metric-hint { color:#7e899b; font-size:11px; line-height:1.5; }
     @media (max-width:640px) { .dash-a763-sales { grid-template-columns:1fr; } }
+
+    /* D4 finance distribution: uses scoped, source-validated aggregate ratios. */
+    .dash-finance-visual { margin-bottom:16px; padding:14px; border:1px solid #e5eaf2; background:#fbfcfe; border-radius:10px; }
+    .dash-finance-visual-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; margin-bottom:12px; }
+    .dash-finance-visual-head strong { font-size:12px; color:#17284f; }
+    .dash-finance-visual-head small { font-size:11px; color:#64748b; }
+    .dash-finance-track { display:flex; height:12px; border-radius:99px; background:#e5e9f0; overflow:hidden; }
+    .dash-finance-paid { display:block; height:100%; background:#14957e; }
+    .dash-finance-outstanding { display:block; height:100%; background:#e9aa53; }
+    .dash-finance-legend { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-top:12px; }
+    .dash-finance-legend > div { display:flex; align-items:center; flex-wrap:wrap; gap:5px; color:#64748b; font-size:11px; }
+    .dash-finance-legend strong { color:#17284f; font-size:11px; }
+    .dash-finance-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+    .dash-finance-dot-paid { background:#14957e; }
+    .dash-finance-dot-outstanding { background:#e9aa53; }
+    .dash-finance-overdue { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-top:12px; padding-top:10px; border-top:1px solid #e5e9f0; color:#9c5925; font-size:11px; }
+    .dash-finance-overdue strong { font-size:12px; }
 
     /* D4 Action Center: compact operational indicators; no new data fetches. */
     .dash-action-center { display:flex; flex-direction:column; gap:16px; }
