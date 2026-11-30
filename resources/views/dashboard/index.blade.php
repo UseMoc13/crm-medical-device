@@ -8,165 +8,92 @@
     use Illuminate\Support\Facades\Storage;
 @endphp
 
-<div class="page-head">
-
+<div class="page-head dash-adaptive-heading">
     <div>
         <h1>Dashboard</h1>
-
-        <p>
-            Overview of CRM Medical Device
-        </p>
+        <p>Welcome back, {{ auth()->user()?->name ?? 'Team member' }}. Here is your accessible CRM workspace.</p>
     </div>
-
-    <div class="actions">
-
-        <button
-            class="btn"
-            type="button"
-            onclick="notify('Export feature is not available yet.')"
-        >
-            Export
-        </button>
-
-        <button
-            class="btn primary"
-            type="button"
-            onclick="notify('New Activity feature is not available yet.')"
-        >
-            + New Activity
-        </button>
-
-    </div>
-
 </div>
 
-
-{{-- =========================================================
-     KPI
-========================================================= --}}
-
-<div class="grid kpis">
-
-    {{-- Customers --}}
-
-    <div class="card kpi">
-
-        <div class="label">
-            Total Customers
-        </div>
-
-        <div class="value">
-            {{ $stats['customers'] }}
-        </div>
-
-        <div class="trend">
-            {{ $statHints['customers'] }}
-        </div>
-
+{{-- D1: Cards are built from permitted personal work or explicitly scoped metrics. --}}
+@if(!empty($dashboardKpis))
+    <div class="dash-kpi-grid" aria-label="Your dashboard indicators">
+        @foreach($dashboardKpis as $metric)
+            <a href="{{ route($metric['route']) }}" class="card dash-kpi-card">
+                <span class="dash-kpi-label">{{ $metric['label'] }}</span>
+                <strong class="dash-kpi-value">{{ $metric['value'] }}</strong>
+                <small class="dash-kpi-hint">{{ $metric['hint'] }}</small>
+            </a>
+        @endforeach
     </div>
-
-
-    {{-- Leads --}}
-
-    <div class="card kpi">
-
-        <div class="label">
-            Active Leads
-        </div>
-
-        <div class="value">
-            {{ $stats['leads'] }}
-        </div>
-
-        <div class="trend">
-            {{ $statHints['leads'] }}
-        </div>
-
+@else
+    <div class="card dash-empty-metrics">
+        Dashboard statistics are not available for your current permissions or data scope.
+        You can still use your authorized modules below.
     </div>
+@endif
 
-
-    {{-- Opportunities --}}
-
-    <div class="card kpi">
-
-        <div class="label">
-            Opportunities
-        </div>
-
-        <div class="value">
-            {{ $stats['opportunities'] }}
-        </div>
-
-        <div class="trend">
-            {{ $statHints['opportunities'] }}
-        </div>
-
-    </div>
-
-
-    {{-- Service Tickets --}}
-
-    <div class="card kpi">
-
-        <div class="label">
-            Service Tickets
-        </div>
-
-        <div class="value">
-            {{ $stats['service_tickets'] }}
-        </div>
-
-        <div class="trend">
-            {{ $statHints['service_tickets'] }}
-        </div>
-
-    </div>
-
-</div>
-
-
-{{-- =========================================================
-     DASHBOARD CONTENT
-========================================================= --}}
-
-<div
-    class="grid two"
-    style="margin-top: 16px;"
->
-
-
-    {{-- =====================================================
-         SALES OVERVIEW
-    ====================================================== --}}
-
-    <div class="card">
-
-        <div class="card-head">
-
-            <h3>
-                Sales Overview
-            </h3>
-
-        </div>
-
-        <div class="card-body">
-
-            <div class="dash-a763-sales" role="list" aria-label="Accessible sales indicators">
-                @forelse($salesCards as $sale)
-                    <div class="dash-a763-metric" role="listitem">
-                        <div class="dash-a763-metric-label">{{ $sale['label'] }}</div>
-                        <strong class="dash-a763-metric-value">{{ $sale['value'] }}</strong>
-                        <small class="dash-a763-metric-hint">{{ $sale['hint'] }}</small>
-                    </div>
+{{-- D1: Single permission-adaptive workspace, regardless of role names. --}}
+<div class="dash-layout">
+    <div class="dash-primary-stack">
+        <section class="card" aria-labelledby="dash-my-work-title">
+            <div class="card-head">
+                <h3 id="dash-my-work-title">My Work</h3>
+                <span class="dash-section-subtitle">Assigned or owned by you</span>
+            </div>
+            <div class="card-body">
+                @forelse($dashboardWork as $item)
+                    <a class="dash-work-item" href="{{ route($item['route'], $item['record_id']) }}">
+                        <span class="dash-work-main">
+                            <strong>{{ $item['title'] }}</strong>
+                            <small>{{ $item['kind'] }}</small>
+                        </span>
+                        @if($item['status'] !== '')
+                            <span class="dash-work-status">{{ str_replace('_', ' ', $item['status']) }}</span>
+                        @endif
+                    </a>
                 @empty
-                    <div class="empty">No sales metrics available for your access.</div>
+                    <div class="empty">
+                        No assigned work is available for your access. Check your authorized modules for new records.
+                    </div>
                 @endforelse
             </div>
+        </section>
 
-        </div>
+        <section class="card" aria-labelledby="dash-quick-actions-title">
+            <div class="card-head"><h3 id="dash-quick-actions-title">Quick Actions</h3></div>
+            <div class="card-body">
+                @if(!empty($dashboardLinks))
+                    <nav class="dash-quick-grid" aria-label="Authorized CRM shortcuts">
+                        @foreach($dashboardLinks as $action)
+                            <a class="dash-quick-link" href="{{ route($action['route']) }}">
+                                <span>{{ $action['label'] }}</span><span aria-hidden="true">›</span>
+                            </a>
+                        @endforeach
+                    </nav>
+                @else
+                    <div class="empty">No shortcuts available for your current permissions.</div>
+                @endif
+            </div>
+        </section>
 
+        @if(!empty($salesCards))
+            <section class="card" aria-labelledby="dash-overview-title">
+                <div class="card-head"><h3 id="dash-overview-title">Operational Overview</h3></div>
+                <div class="card-body">
+                    <div class="dash-a763-sales" role="list" aria-label="Authorized operational indicators">
+                        @foreach($salesCards as $sale)
+                            <div class="dash-a763-metric" role="listitem">
+                                <div class="dash-a763-metric-label">{{ $sale['label'] }}</div>
+                                <strong class="dash-a763-metric-value">{{ $sale['value'] }}</strong>
+                                <small class="dash-a763-metric-hint">{{ $sale['hint'] }}</small>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
     </div>
-
 
     {{-- =====================================================
          ANNOUNCEMENT SLIDER
@@ -599,6 +526,34 @@
     .dash-a763-metric-value { color:#17284f; font-size:20px; font-weight:700; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
     .dash-a763-metric-hint { color:#7e899b; font-size:11px; line-height:1.5; }
     @media (max-width:640px) { .dash-a763-sales { grid-template-columns:1fr; } }
+
+    /* D1 adaptive dashboard: contained styles; sidebar/layout remain unchanged. */
+    .dash-adaptive-heading p { max-width: 700px; }
+    .dash-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+    .dash-kpi-card { display:flex; flex-direction:column; align-items:flex-start; gap:7px; padding:18px; min-width:0; color:inherit; text-decoration:none; transition:border-color .18s, transform .18s; }
+    .dash-kpi-card:hover { border-color:#2ba7a0; transform:translateY(-2px); }
+    .dash-kpi-card:focus-visible,.dash-work-item:focus-visible,.dash-quick-link:focus-visible { outline:2px solid #2ba7a0; outline-offset:2px; }
+    .dash-kpi-label { font-size:12px; font-weight:600; color:#64748b; }
+    .dash-kpi-value { font-size:27px; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; color:#182640; overflow-wrap:anywhere; }
+    .dash-kpi-hint { font-size:11px; color:#198b72; }
+    .dash-empty-metrics { padding:16px; color:#65768b; }
+    .dash-layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:16px; align-items:start; margin-top:16px; }
+    .dash-primary-stack { display:flex; flex-direction:column; gap:16px; min-width:0; }
+    .dash-section-subtitle { font-size:11px; color:#64748b; }
+    .dash-work-item { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 4px; border-bottom:1px solid #e5eaf2; color:inherit; text-decoration:none; }
+    .dash-work-item:last-child { border-bottom:0; }
+    .dash-work-item:hover { background:#f8fbfc; }
+    .dash-work-main { display:flex; flex-direction:column; gap:4px; min-width:0; }
+    .dash-work-main strong { color:#17284f; font-size:13px; overflow-wrap:anywhere; }
+    .dash-work-main small { color:#76869a; font-size:11px; }
+    .dash-work-status { border-radius:999px; padding:5px 9px; background:#edf5f5; color:#167e72; white-space:nowrap; font-size:11px; text-transform:capitalize; }
+    .dash-quick-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .dash-quick-link { display:flex; justify-content:space-between; align-items:center; gap:8px; border:1px solid #e3e9f1; border-radius:9px; background:#fbfcfe; color:#17284f; text-decoration:none; font-size:12px; font-weight:600; padding:12px; }
+    .dash-quick-link:hover { border-color:#2ba7a0; background:#f1fbf8; }
+    @media (max-width:1190px) { .dash-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:950px) { .dash-layout { grid-template-columns:minmax(0,1fr); } }
+    @media (max-width:560px) { .dash-kpi-grid,.dash-quick-grid { grid-template-columns:1fr; } .dash-work-item { align-items:flex-start; flex-direction:column; } .dash-kpi-value { font-size:24px; } }
+    @media (prefers-reduced-motion:reduce) { .dash-kpi-card { transition:none; } }
 </style>
 
 <script>
