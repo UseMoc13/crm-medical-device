@@ -44,9 +44,19 @@ final class CrmDashboardViewData
             4
         );
 
+        // Real assigned tasks come first, followed by visible priority KPIs.
+        // The widget catalog independently rechecks every suggested route.
+        $priorityRoutes = array_merge(
+            array_map(
+                static fn (array $item): string => str_replace('.show', '.index', $item['route']),
+                $work['items']
+            ),
+            array_column($dashboardKpis, 'route')
+        );
+
         return [
             'dashboardKpis' => $dashboardKpis,
-            'dashboardLinks' => $this->widgets->quickLinks($actor),
+            'dashboardLinks' => $this->widgets->quickLinks($actor, 6, $priorityRoutes),
             'dashboardWork' => $work['items'],
             'stats' => $cards['stats'],
             'statHints' => $cards['statHints'],
