@@ -76,20 +76,58 @@ final class CrmDashboardWidgetCatalog
         return true;
     }
 
-    /** @return list<array{label:string,route:string}> */
-    public function quickLinks(User $actor, int $limit = 6): array
+    /** 
+     * The supplied priority routes are hints, not grants. They may only reorder
+     * links already authorized by the normal route policy.
+     *
+     * @param list<string> $priorityRoutes
+     * @return list<array{label:string,route:string}>
+     */
+    public function quickLinks(User $actor, int $limit = 6, array $priorityRoutes = []): array
     {
-        $links = [];
+        if ($limit <= 0) return [];
+
+        $allowed = [];
         foreach (self::QUICK_LINKS as [$label, $route]) {
             if (!Route::has($route) || !$this->routeAllowed($actor, $route)) {
                 continue;
             }
-            $links[] = ['label' => $label, 'route' => $route];
-            if (count($links) >= max(0, $limit)) {
-                break;
+            $allowed[] = ['label' => $label, 'route' => $route];
+        }
+
+        return self::prioritizeLinks($allowed, $priorityRoutes, $limit);
+    }
+
+    /**
+     * Pure ordering of already authorized links.
+     * Does not produce a route that was absent from the permitted list.
+     *
+     * @param list<array{label:string,route:string}> $permitted
+     * @param list<string> $priorityRoutes
+     * @return list<array{label:string,route:string}>
+     */
+    public static function prioritizeLinks(array $permitted, array $priorityRoutes, int $limit = 6): array
+    {
+        if ($limit <= 0) return [];
+
+        $eligible = [];
+        foreach ($permitted as $link) {
+            if (!is_string($link['route'] ?? null) || !is_string($link['label'] ?? null)) {
+                continue;
+            }
+            $eligible[$link['route']] ??= $link;
+        }
+
+        $ordered = [];
+        foreach ($priorityRoutes as $route) {
+            if (is_string($route) && isset($eligible[$route])) {
+                $ordered[$route] = $eligible[$route];
             }
         }
-        return $links;
+        foreach ($eligible as $route => $link) {
+            $ordered[$route] ??= $link;
+        }
+        return array_slice(array_values($ordered), 0, $limit);
     }
 
     /**
