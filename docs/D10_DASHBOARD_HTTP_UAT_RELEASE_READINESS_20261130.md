@@ -83,6 +83,29 @@ Stop the dev server (Ctrl+C). Open a fresh PowerShell terminal (NOT the Railway 
 
 No migrations/seeding. Do not bypass the SQLite test safety guard if a test fails. Save exact test failure and stack trace. Previously untracked tools/ directory should be left untouched.
 
+## D11 preliminary merge-readiness review (read-only, 2026-11-30)
+
+GitHub compare `release/crm-railway-review...feature/d10-dashboard-http-authorization-release-qa` shows:
+
+- `status: ahead`, feature **94 commits ahead**, **0 behind** release.
+- **33 files** in the compare output: dashboard read-model services and Blade view; tests; D1–D10 markdown documentation.
+- No migration, seeder, `routes/web.php`, controller, bootstrap or authorization middleware changes appear in that compare.
+- This makes a **fast-forward merge possible by ancestry at inspection time**, but does not prove that all live workflows, responsive browser layouts, or Railway build/deployment are accepted.
+- `Big-Changes` is **diverged** from this feature and must NOT be merged as part of the dashboard release.
+
+**Do not fast-forward production yet.** Actual live login/browser authorization UAT, scoped metric parity, and supervisor/owner release approval are still missing. Re-run `git fetch`, `git status` and `git merge-base --is-ancestor` immediately before any later merge, because refs may change.
+
+Suggested read-only PowerShell gate in original development folder:
+
+    cd "C:\Users\William\Desktop\crm-medical-device"
+    git fetch origin
+    git status --short --branch
+    git diff --stat origin/release/crm-railway-review...origin/feature/d10-dashboard-http-authorization-release-qa
+    git merge-base --is-ancestor origin/release/crm-railway-review origin/feature/d10-dashboard-http-authorization-release-qa
+    if ($LASTEXITCODE -eq 0) { "Release is an ancestor of D10: YES" } else { "Release is an ancestor of D10: NO" }
+
+This preflight is read-only and does not touch Railway or either database.
+
 ## Manual browser UAT matrix — local or disposable staging only
 
 | Viewer | Expected content | Direct-URL checks |
