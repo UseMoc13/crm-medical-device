@@ -13,11 +13,56 @@
         <h1>Dashboard</h1>
         <p>Welcome back, {{ auth()->user()?->name ?? 'Team member' }}. Here is your accessible CRM workspace.</p>
     </div>
+    <div class="dash-head-controls">
+        @if($dashboardFinanceFilter)
+            <form method="GET" action="{{ route('dashboard') }}" class="dash-period-form">
+                <label for="dashInvoicePeriod">Invoice period</label>
+                <select id="dashInvoicePeriod" name="invoice_period">
+                    @foreach(\App\Services\CrmDashboardPeriod::LABELS as $key => $label)
+                        <option value="{{ $key }}" @selected($dashboardPeriod['key'] === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="dash-head-button">Apply</button>
+            </form>
+        @endif
+        <button type="button" id="dashCustomizeToggle" class="dash-head-button dash-customize-toggle"
+                aria-expanded="false" aria-controls="dashCustomizePanel">
+            Customize Dashboard
+        </button>
+    </div>
 </div>
+
+<div id="dashCustomizePanel" class="dash-customize-panel" hidden>
+    <div class="dash-customize-intro">
+        <div>
+            <strong>Choose dashboard sections</strong>
+            <p>Show or hide available widgets. Your choices are saved for this account in this browser.</p>
+        </div>
+        <div class="dash-customize-tools">
+            <button type="button" id="dashWidgetShowAll">Show all</button>
+            <button type="button" id="dashWidgetHideAll">Hide all</button>
+            <button type="button" id="dashWidgetReset">Reset</button>
+        </div>
+    </div>
+    <div class="dash-customize-choices" aria-label="Available dashboard sections">
+        @foreach($dashboardWidgetOptions as $id => $option)
+            <label class="dash-widget-choice">
+                <input type="checkbox" class="dash-widget-checkbox" value="{{ $id }}"
+                       data-default-visible="{{ $option['default'] ? '1' : '0' }}">
+                <span>
+                    <strong>{{ $option['label'] }}</strong>
+                    <small>{{ $option['description'] }}</small>
+                </span>
+            </label>
+        @endforeach
+    </div>
+    <p id="dashCustomizeFeedback" class="dash-customize-feedback" role="status" aria-live="polite"></p>
+</div>
+
 
 {{-- D1: Cards are built from permitted personal work or explicitly scoped metrics. --}}
 @if(!empty($dashboardKpis))
-    <div class="dash-kpi-grid" aria-label="Your dashboard indicators">
+    <div class="dash-kpi-grid dash-widget" data-dash-widget="kpi_cards" aria-label="Your dashboard indicators">
         @foreach($dashboardKpis as $metric)
             <a href="{{ route($metric['route']) }}" class="card dash-kpi-card">
                 <span class="dash-kpi-label">{{ $metric['label'] }}</span>
@@ -38,7 +83,7 @@
     <div class="dash-primary-stack">
         {{-- D4: Operational alerts and personal assignments share one Action Center.
              No alerts means "not visible or zero", NOT proof of no company-wide issues. --}}
-        <section class="card" aria-labelledby="dash-action-center-title">
+        <section class="card dash-widget" data-dash-widget="action_center" aria-labelledby="dash-action-center-title">
             <div class="card-head">
                 <h3 id="dash-action-center-title">Action Center</h3>
                 <span class="dash-section-subtitle">Alerts and your assigned work</span>
@@ -104,7 +149,7 @@
             </div>
         </section>
 
-        <section class="card" aria-labelledby="dash-quick-actions-title">
+        <section class="card dash-widget" data-dash-widget="quick_actions" aria-labelledby="dash-quick-actions-title">
             <div class="card-head">
                 <h3 id="dash-quick-actions-title">Quick Actions</h3>
                 <span class="dash-section-subtitle">Relevant authorized modules</span>
@@ -124,16 +169,18 @@
             </div>
         </section>
 
-        @if(!empty($salesCards))
-            <section class="card" aria-labelledby="dash-overview-title">
-                <div class="card-head"><h3 id="dash-overview-title">Operational Overview</h3></div>
+        @if(!empty($dashboardFinance))
+            <section class="card dash-widget" data-dash-widget="finance_chart" aria-labelledby="dash-finance-title">
+                <div class="card-head">
+                    <h3 id="dash-finance-title">Finance Breakdown</h3>
+                    <span class="dash-section-subtitle">{{ $dashboardPeriod['label'] }}</span>
+                </div>
                 <div class="card-body">
-                    @if(!empty($dashboardFinance))
                         {{-- Only shown when all four finance metrics are explicitly visible. --}}
                         <div class="dash-finance-visual">
                             <div class="dash-finance-visual-head">
                                 <strong>Invoice Status Breakdown</strong>
-                                <small>Sent and paid invoices, year to date</small>
+                                <small>Sent and paid invoices · {{ $dashboardPeriod['label'] }}</small>
                             </div>
                             <div class="dash-finance-track"
                                  role="img"
@@ -156,7 +203,51 @@
                                 <strong>{{ $dashboardFinance['display']['overdue'] }}</strong>
                             </div>
                         </div>
-                    @endif
+
+                </div>
+            </section>
+        @endif
+
+        @if(!empty($dashboardCountCharts))
+            <section class="card dash-widget" data-dash-widget="count_chart" aria-labelledby="dash-count-chart-title">
+                <div class="card-head dash-chart-header">
+                    <h3 id="dash-count-chart-title">Metrics Chart</h3>
+                    <label class="dash-chart-selector-label" for="dashChartCategory">
+                        Category
+                        <select id="dashChartCategory">
+                            @foreach($dashboardCountCharts as $groupId => $group)
+                                <option value="{{ $groupId }}">{{ $group['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+                <div class="card-body">
+                    @foreach($dashboardCountCharts as $groupId => $group)
+                        <div class="dash-count-group" data-count-group="{{ $groupId }}" @unless($loop->first) hidden @endunless>
+                            <div class="dash-count-bar-list" role="list" aria-label="{{ $group['label'] }} comparison">
+                                @foreach($group['items'] as $item)
+                                    <div class="dash-count-row" role="listitem">
+                                        <div class="dash-count-row-label">
+                                            <span>{{ $item['label'] }}</span>
+                                            <strong>{{ number_format($item['value'], 0, ',', '.') }}</strong>
+                                        </div>
+                                        <div class="dash-count-track" aria-hidden="true">
+                                            <div class="dash-count-fill" style="width: {{ number_format($item['width'], 1, '.', '') }}%"></div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <p class="dash-chart-note">{{ $group['caption'] }} Bar lengths are relative to the largest value in this chart, not totals.</p>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        @if(!empty($salesCards))
+            <section class="card dash-widget" data-dash-widget="operational_overview" aria-labelledby="dash-overview-title">
+                <div class="card-head"><h3 id="dash-overview-title">Operational Overview</h3></div>
+                <div class="card-body">
                     <div class="dash-a763-sales" role="list" aria-label="Authorized operational indicators">
                         @foreach($salesCards as $sale)
                             <div class="dash-a763-metric" role="listitem">
@@ -178,7 +269,8 @@
     <div class="dash-side-stack">
 
         <div
-            class="card dash-announcements"
+            class="card dash-announcements dash-widget"
+            data-dash-widget="announcements"
             id="dashAnnouncementSlider"
             role="region"
             aria-roledescription="carousel"
@@ -328,7 +420,8 @@
          RECENT ACTIVITIES
     ====================================================== --}}
 
-    <div class="card dash-recent-activities">
+    @if(isset($dashboardWidgetOptions['recent_activities']))
+    <div class="card dash-recent-activities dash-widget" data-dash-widget="recent_activities">
 
         <div class="card-head">
 
@@ -377,9 +470,14 @@
         </div>
 
     </div>
+    @endif
 
     </div>
 
+</div>
+
+<div id="dashAllSectionsHidden" class="card dash-all-hidden" hidden>
+    All available dashboard sections are hidden. Use <strong>Customize Dashboard</strong> to show them again.
 </div>
 
 <style>
