@@ -140,7 +140,7 @@ final class CrmDashboardHttpAuthorizationTest extends TestCase
         $response = $this->get('/leads');
         $response->assertOk()->assertSeeText('D10 AUTHORIZED LEADS');
         $response->assertHeader('X-Content-Type-Options', 'nosniff');
-        $cacheHeader = $response->headers->get('Cache-Control', '');
+        $cacheHeader = $response->baseResponse->headers->get('Cache-Control', '');
         self::assertStringContainsString('private', $cacheHeader);
         self::assertStringContainsString('no-store', $cacheHeader);
     }
