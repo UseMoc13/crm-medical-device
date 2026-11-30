@@ -20,6 +20,26 @@ Evidence supplied by owner in original development worktree C:\Users\William\Des
 
 Acceptance interpretation: **G1 PASS (automated dashboard and HTTP tests)**. G2 real-role live browser acceptance, G3 complete live authorization/logout/role-change checks, G4 supervisor approval and G5 controlled merge/rollback remain **PENDING**. A mock-based successful HTTP controller test does not substitute for the real-controller browser UAT.
 
+## Full Laravel suite checkpoint — 2026-11-30 (owner Windows)
+
+Owner ran `php artisan test` (not only `--filter=CrmDashboard`). Result:
+
+- **75 tests PASS / 1 FAIL, 372 assertions**.
+- The ONLY failure was Laravel's stock `tests/Feature/ExampleTest.php` expecting `GET /` to return **200** when the CRM intentionally redirects unauthenticated guests to `login` with **302**.
+- This is an outdated test expectation, not evidence of an application authorization defect. The D10 HTTP guard suite already verified guest redirect behavior.
+- Fixed `tests/Feature/ExampleTest.php` on this branch to assert `assertRedirect(route('login'))`. Middleware, routes, authentication and production behavior remain unchanged.
+- **Post-fix full-suite re-run is PENDING**. Do not claim 76/76 until the owner executes the commands below and provides the results.
+
+Run in the original development worktree after fetching this fix:
+
+    cd "C:\\Users\\William\\Desktop\\crm-medical-device"
+    git pull --ff-only origin feature/d10-dashboard-http-authorization-release-qa
+    php -l .\\tests\\Feature\\ExampleTest.php
+    php artisan test --filter=ExampleTest
+    php artisan test
+
+If the entire suite passes, this closes the automated full-suite gate but NOT cross-role browser UAT, data-scope/manual route checks, or supervisor-approved deployment.
+
 ## D9 owner acceptance evidence
 
 - **61 dashboard tests PASS, 273 assertions** (2026-11-30 23:03 WIB).
