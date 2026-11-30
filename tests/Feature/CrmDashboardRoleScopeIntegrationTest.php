@@ -179,6 +179,16 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
         self::assertArrayHasKey('personal', $view['dashboardCountCharts']);
         self::assertArrayHasKey('sales', $view['dashboardCountCharts']);
         self::assertArrayNotHasKey('finance_chart', $view['dashboardWidgetOptions']);
+        // D7 extra sections inherit the exact existing effective permissions.
+        self::assertArrayHasKey('module_directory', $view['dashboardWidgetOptions']);
+        self::assertArrayHasKey('all_kpis', $view['dashboardWidgetOptions']);
+        self::assertArrayHasKey('workload_overview', $view['dashboardWidgetOptions']);
+        self::assertContains('leads.index', array_column($view['dashboardModuleDirectory'], 'route'));
+        self::assertNotContains('invoices.index', array_column($view['dashboardModuleDirectory'], 'route'));
+        self::assertNotContains('users.index', array_column($view['dashboardModuleDirectory'], 'route'));
+        self::assertContains('personal.leads', array_column($view['dashboardAllKpis'], 'key'));
+        self::assertNotContains('invoices.invoiced', array_column($view['dashboardAllKpis'], 'key'));
+        self::assertContains('personal.leads', array_column($view['dashboardPersonalBreakdown'], 'key'));
         self::assertArrayNotHasKey('recent_activities', $view['dashboardWidgetOptions']);
     }
 
@@ -390,6 +400,9 @@ final class CrmDashboardRoleScopeIntegrationTest extends TestCase
             'announcement-management.index',
             array_column($data['dashboardLinks'], 'route')
         );
+        self::assertSame([], $data['dashboardAllKpis']);
+        self::assertSame([], $data['dashboardPersonalBreakdown']);
+        self::assertNotContains('invoices.index', array_column($data['dashboardModuleDirectory'], 'route'));
         self::assertNotContains('users.index', array_column($data['dashboardLinks'], 'route'));
     }
 
