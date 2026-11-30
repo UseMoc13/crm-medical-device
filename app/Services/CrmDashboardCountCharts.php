@@ -87,7 +87,8 @@ final class CrmDashboardCountCharts
         ];
         $personalItems = [];
         foreach ($personal as $card) {
-            if (!is_array($card) || !isset($personalLabels[$card['key'] ?? ''])
+            if (!is_array($card) || !is_string($card['key'] ?? null)
+                || !isset($personalLabels[$card['key']])
                 || !is_int($card['count'] ?? null) || $card['count'] < 0) {
                 continue;
             }
