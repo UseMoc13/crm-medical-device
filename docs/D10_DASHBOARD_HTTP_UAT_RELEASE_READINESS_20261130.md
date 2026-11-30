@@ -1,0 +1,107 @@
+# D10 — Dashboard HTTP Authorization & Release Readiness
+
+Date: 2026-11-30
+Base: feature/d9-dashboard-smart-defaults-ux
+Branch: feature/d10-dashboard-http-authorization-release-qa
+State: D9 checkpoint recorded; D10 source and tests committed; Windows PHP/test/browser acceptance PENDING.
+Railway production, original Postgres and PostgresReview are UNCHANGED.
+
+## D9 owner acceptance evidence
+
+- **61 dashboard tests PASS, 273 assertions** (2026-11-30 23:03 WIB).
+- PHP lint PASS for LayoutAdvisor, DashboardViewData and LayoutAdvisorTest.
+- Blade view:cache and view:clear PASS.
+- Local server served dashboard and announcement detail without visible exception in supplied log.
+- Owner explicitly said "sudah aman". This confirms automated QA and local navigation, NOT full real-user UAT.
+
+## D10 scope
+
+Security/release validation, not more widgets. Dashboard D1–D9 now has permission- and scope-aware KPI, alerts, multi-role/custom-role personal work, optional charts, client-side layout preferences, and smart defaults. Release gating now requires HTTP-level authorization and real role acceptance.
+
+## New regression tests
+
+### tests/Feature/CrmDashboardHttpAuthorizationTest.php
+
+- Exercises the real Laravel web middleware chain and actual named business URLs.
+- Guests: dashboard redirect to login, JSON 401.
+- Inactive sessions blocked before reaching business routes.
+- Custom view-only role: Lead Create, POST Lead, Invoice, Users, Roles URLs denied.
+- Authorized Lead index request allowed through web session and SQL-backed grants; only its business handler is replaced by a side-effect-free test response.
+- No-store/private cache and nosniff headers on permitted HTML responses.
+- Multi-role permission union: module grant in one role and page view grant in another allow Leads but not Billing/Admin.
+- Role permission revocation blocks direct GET on the next request.
+- Non-system forged Super Admin label cannot browse protected admin pages.
+- System Super Admin can pass administration HTTP guard.
+- Module base grant alone cannot access the page without the page grant.
+
+### tests/Feature/CrmDashboardRouteContractTest.php
+
+- Checks dashboard/login/logout route names and HTTP verbs.
+- Checks important dashboard links remain registered and classified as managed.
+- Checks Delivery, Installation, Service Ticket and Maintenance status routes remain PATCH with managed permissions, preventing POST/PATCH regressions.
+
+### Test isolation
+
+The HTTP suite refuses schema creation on any DB except **SQLite :memory:**. All test accounts are fake and passwords unused. Route tests do not touch DB. The authorized request's controller is mocked so no unrelated business queries run. THIS DOES NOT replace testing real controller pages in browser UAT.
+
+No migration, seeder, real database write, credentials change, or Railway deployment is part of D10.
+
+## PowerShell — original development worktree
+
+Stop the dev server (Ctrl+C). Open a fresh PowerShell terminal (NOT the Railway seed/tunnel terminal).
+
+    cd "C:\Users\William\Desktop\crm-medical-device"
+    git status --short --branch
+    git fetch origin
+    git switch --track origin/feature/d10-dashboard-http-authorization-release-qa
+
+    php -m | findstr /i "pdo_sqlite sqlite3"
+    php -l .\tests\Feature\CrmDashboardHttpAuthorizationTest.php
+    php -l .\tests\Feature\CrmDashboardRouteContractTest.php
+
+    php artisan test --filter=CrmDashboardHttpAuthorizationTest
+    php artisan test --filter=CrmDashboardRouteContractTest
+    php artisan test --filter=CrmDashboard
+
+    php artisan view:cache
+    php artisan view:clear
+    php artisan serve
+
+No migrations/seeding. Do not bypass the SQLite test safety guard if a test fails. Save exact test failure and stack trace. Previously untracked tools/ directory should be left untouched.
+
+## Manual browser UAT matrix — local or disposable staging only
+
+| Viewer | Expected content | Direct-URL checks |
+| --- | --- | --- |
+| Super Admin | Alerts, finance, sales/ops charts when visible | User/Role admin accessible |
+| Sales | Owned leads/opportunities, activities, sales shortcuts | /users, /roles, /invoices denied without extra grants |
+| Technician | Assigned service tickets, installation/maintenance | /leads and /invoices denied without extra grants |
+| Warehouse | Authorized inventory, low stock, stock links | /invoices denied without grant |
+| Delivery | In-transit deliveries and authorized links | /users denied |
+| Finance | Scoped invoices, paid/outstanding and gauge | /leads denied without grant |
+| View-only custom role | Authorized list view but cannot create/update/delete | /leads/create and POST /leads denied |
+| Multi-role Sales+Technician | Union of grants; own/assigned data without duplicate links | Billing/Admin denied without explicit grants |
+| Inactive / Guest | No private CRM data | Login redirect or JSON 401 |
+
+Note: role labels alone do NOT determine effective rights; compare all actual grants and scopes.
+
+Additional manual checks:
+- Use Recommended, Show All, Hide All, position Auto/Left/Right/Full, Move Up/Down, refresh. Cross-login browser preferences stay per account.
+- Try 1440px/1024px/375px viewports and keyboard focus.
+- Invoice period changes only invoice-date KPI values; current snapshot metrics stay unchanged.
+- Authorized links must open actual controller list/detail pages. HTTP auth tests mock the successful handler, not the middleware.
+- Verify logout and back-button caching, no customer/data leak to another account.
+- Compare dashboard numbers to authorized source module lists for same scope/period.
+- Avoid weak/reused credentials, public screenshots of customer information, or writes to Railway databases for testing.
+
+## Release gates — ALL required
+
+G1. New HTTP tests and full CrmDashboard regression PASS.
+G2. Real browser UAT across Super Admin, Sales, Technician, Finance, Warehouse, Delivery, Multi-role and Custom Role PASS.
+G3. Direct-URL denials, inactive session, permission revocation, browser storage isolation PASS.
+G4. Supervisor approval of reviewed scope and production deployment time.
+G5. Review feature-vs-release changes and rollback plan; controlled merge, never automatic.
+
+Do not merge into release/crm-railway-review or Big-Changes or deploy the live Railway app before those gates. Original Postgres stays untouched and PostgresReview must not be reseeded.
+
+After gates pass: D11 controlled release candidate integration/review. A GitHub source branch is not itself proof of production readiness.
