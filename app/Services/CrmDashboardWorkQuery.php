@@ -61,7 +61,7 @@ final class CrmDashboardWorkQuery
     ) {}
 
     /**
-     * @return array{items:list<array<string,string>>,kpis:list<array<string,string>>}
+     * @return array{items:list<array<string,string>>,kpis:list<array<string,mixed>>}
      */
     public function forUser(User $actor): array
     {
