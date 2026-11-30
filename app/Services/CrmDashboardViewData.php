@@ -64,6 +64,7 @@ final class CrmDashboardViewData
             'dashboardKpis' => $dashboardKpis,
             'dashboardLinks' => $this->widgets->quickLinks($actor, 6, $priorityRoutes),
             'dashboardAlerts' => $alerts,
+            'dashboardFinance' => CrmDashboardFinanceVisual::fromMetrics($metrics),
             'dashboardWork' => $work['items'],
             'stats' => $cards['stats'],
             'statHints' => $cards['statHints'],
