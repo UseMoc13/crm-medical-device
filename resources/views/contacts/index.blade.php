@@ -16,12 +16,18 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:contacts.create --}}
+@if(\App\Support\CrmViewAction::allows('contacts.create'))
+<a
             href="{{ route('contacts.create') }}"
             class="btn primary"
         >
             + New Contact
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -85,7 +91,10 @@
 
                 @if(request('search'))
 
-                    <a
+                    
+{{-- A7105:contacts.index --}}
+@if(\App\Support\CrmViewAction::allows('contacts.index'))
+<a
                         href="{{ route(
                             'contacts.index',
                             request()->except('search', 'page')
@@ -95,6 +104,9 @@
                     >
                         ×
                     </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -279,12 +291,18 @@
                 'direction'
             ]))
 
-                <a
+                
+{{-- A7105:contacts.index --}}
+@if(\App\Support\CrmViewAction::allows('contacts.index'))
+<a
                     href="{{ route('contacts.index') }}"
                     class="btn contact-reset-button"
                 >
                     Reset
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 
@@ -413,7 +431,10 @@
 
                         <td>
 
-                            <a
+                            
+{{-- A7105:contacts.show --}}
+@if(\App\Support\CrmViewAction::allows('contacts.show'))
+<a
                                 href="{{ route(
                                     'contacts.show',
                                     $contact
@@ -426,6 +447,9 @@
                                 </strong>
 
                             </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                             @if($contact->email)
@@ -445,7 +469,10 @@
 
                             @if($contact->customer)
 
-                                <a
+                                
+{{-- A7105:customers.show --}}
+@if(\App\Support\CrmViewAction::allows('customers.show'))
+<a
                                     href="{{ route(
                                         'customers.show',
                                         $contact->customer
@@ -458,6 +485,9 @@
                                     </strong>
 
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                                 <div class="muted">
@@ -552,7 +582,10 @@
 
                         <td>
                                 <div class="table-actions">
-                                    <a
+                                    
+{{-- A7105:contacts.show --}}
+@if(\App\Support\CrmViewAction::allows('contacts.show'))
+<a
                                         href="{{ route('contacts.show', $contact->contact_id) }}"
                                         class="action-btn view"
                                         title="View"
@@ -563,8 +596,14 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:contacts.edit --}}
+@if(\App\Support\CrmViewAction::allows('contacts.edit'))
+<a
                                         href="{{ route('contacts.edit', $contact->contact_id) }}"
                                         class="action-btn edit"
                                         title="Edit"
@@ -575,8 +614,14 @@
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:contacts.destroy --}}
+@if(\App\Support\CrmViewAction::allows('contacts.destroy'))
+<form
                                         action="{{ route('contacts.destroy', $contact->contact_id) }}"
                                         method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this Contacts?')"
@@ -598,6 +643,9 @@
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
                                 </div>
                             </td>
 

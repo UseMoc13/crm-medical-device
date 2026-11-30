@@ -19,12 +19,18 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:quotations.create --}}
+@if(\App\Support\CrmViewAction::allows('quotations.create'))
+<a
             href="{{ route('quotations.create') }}"
             class="btn primary"
         >
             + New Quotation
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -104,7 +110,10 @@
 
                 @if(request('search'))
 
-                    <a
+                    
+{{-- A7105:quotations.index --}}
+@if(\App\Support\CrmViewAction::allows('quotations.index'))
+<a
                         href="{{ route(
                             'quotations.index',
                             request()->except(
@@ -117,6 +126,9 @@
                     >
                         ×
                     </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -296,12 +308,18 @@
                 'direction'
             ]))
 
-                <a
+                
+{{-- A7105:quotations.index --}}
+@if(\App\Support\CrmViewAction::allows('quotations.index'))
+<a
                     href="{{ route('quotations.index') }}"
                     class="btn quotation-reset-button"
                 >
                     Reset
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 
@@ -423,7 +441,10 @@
 
                         <td>
 
-                            <a
+                            
+{{-- A7105:quotations.show --}}
+@if(\App\Support\CrmViewAction::allows('quotations.show'))
+<a
                                 href="{{ route(
                                     'quotations.show',
                                     $quotation
@@ -436,6 +457,9 @@
                                 </strong>
 
                             </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                             <div class="muted">
@@ -457,7 +481,10 @@
 
                             @if($quotation->opportunity)
 
-                                <a
+                                
+{{-- A7105:opportunities.show --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.show'))
+<a
                                     href="{{ route(
                                         'opportunities.show',
                                         $quotation->opportunity
@@ -470,6 +497,9 @@
                                     </strong>
 
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                                 <div class="muted">
@@ -597,7 +627,10 @@
                             <div class="table-actions">
 
                                 {{-- VIEW --}}
-                                <a
+                                
+{{-- A7105:quotations.show --}}
+@if(\App\Support\CrmViewAction::allows('quotations.show'))
+<a
                                     href="{{ route('quotations.show', ['quotation' => $quotation->getRouteKey()]) }}"
                                     class="action-btn view"
                                     title="View"
@@ -608,9 +641,15 @@
                                         <circle cx="12" cy="12" r="3"/>
                                     </svg>
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                                 {{-- EDIT --}}
-                                <a
+                                
+{{-- A7105:quotations.edit --}}
+@if(\App\Support\CrmViewAction::allows('quotations.edit'))
+<a
                                     href="{{ route('quotations.edit', ['quotation' => $quotation->getRouteKey()]) }}"
                                     class="action-btn edit"
                                     title="Edit"
@@ -621,9 +660,15 @@
                                         <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                     </svg>
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                                 {{-- DELETE --}}
-                                <form
+                                
+{{-- A7105:quotations.destroy --}}
+@if(\App\Support\CrmViewAction::allows('quotations.destroy'))
+<form
                                     action="{{ route('quotations.destroy', ['quotation' => $quotation->getRouteKey()]) }}"
                                     method="POST"
                                     onsubmit="return confirm('Are you sure you want to delete this quotation?')"
@@ -645,6 +690,9 @@
                                         </svg>
                                     </button>
                                 </form>
+@endif
+{{-- /A7105 --}}
+
 
                             </div>
                         </td>
@@ -664,7 +712,10 @@
                                     {{ $existingSalesOrder->sales_order_number }}
                                 </span>
                             @elseif (strtolower(trim($quotation->status ?? '')) === 'approved')
-                                <form
+                                
+{{-- A7105:sales_orders.from_quotation --}}
+@if(\App\Support\CrmViewAction::allows('sales_orders.from_quotation'))
+<form
                                     method="POST"
                                     action="{{ route('sales_orders.from_quotation', $quotation->quotation_id) }}"
                                     data-sales-order-create-form
@@ -675,6 +726,9 @@
                                         Buat Sales Order
                                     </button>
                                 </form>
+@endif
+{{-- /A7105 --}}
+
                             @elseif (strtolower(trim($quotation->status ?? '')) === 'rejected')
                                 <span class="quotation-status-badge quotation-status-rejected">Rejected - No Sales Order</span>
                             @elseif (in_array(strtolower(trim($quotation->status ?? '')), ['cancelled', 'expired'], true))

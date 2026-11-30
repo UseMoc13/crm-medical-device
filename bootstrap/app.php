@@ -12,6 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+        $middleware->web(append: [
+            \App\Http\Middleware\PreventCrmResponseCaching::class,
+            \App\Http\Middleware\EnsureCrmAuthenticated::class,
+            \App\Http\Middleware\EnforceCrmRouteAuthorization::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

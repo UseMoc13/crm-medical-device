@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\CrmLoginController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CustomerController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\ContractController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\InstallationController;
 use App\Http\Controllers\ServiceTicketController;
+use App\Http\Controllers\ServiceTicketWorkLogController;
 use App\Http\Controllers\WarrantyController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\ServiceHistoryController;
@@ -33,7 +35,7 @@ use App\Http\Controllers\ReportController;
 
 Route::get('/', [DashboardController::class, 'index'])
     ->name('dashboard');
-    
+
 Route::resource('roles', RoleController::class);
 Route::resource('users', UserController::class);
 Route::resource('brands', BrandController::class);
@@ -41,6 +43,12 @@ Route::resource('warehouses', WarehouseController::class);
 Route::resource('contacts', ContactController::class);
 Route::resource('leads', LeadController::class);
 Route::resource('opportunities', OpportunityController::class);
+Route::post(
+    '/quotations/{quotation}/change-status',
+    [QuotationController::class, 'changeStatus']
+)
+    ->whereUuid('quotation')
+    ->name('quotations.change-status');
 Route::resource('quotations', QuotationController::class);
 Route::resource('product-categories', ProductCategoryController::class);
 Route::resource('products', ProductController::class);
@@ -58,6 +66,10 @@ Route::resource('deliveries', DeliveryController::class);
 Route::resource('customers', CustomerController::class);
 Route::resource('installations', InstallationController::class);
 Route::resource('warranties', WarrantyController::class);
+// Technician progress notes; independent from resolution or stock movements.
+Route::post('/service-tickets/{serviceTicket}/work-logs', [ServiceTicketWorkLogController::class, 'store'])
+    ->whereUuid('serviceTicket')->name('service-tickets.work-logs.store');
+
 Route::resource('service-tickets', ServiceTicketController::class);
 
 Route::get('/contracts/{contract}/download', [ContractController::class, 'download'])
@@ -120,9 +132,6 @@ Route::put('/serial-numbers/{serialNumber}', [SerialNumberController::class, 'up
 
 Route::delete('/serial-numbers/{serialNumber}', [SerialNumberController::class, 'destroy'])
     ->name('serial-numbers.destroy');
-
-Route::resource('service-tickets', ServiceTicketController::class)
-    ->except(['destroy']);
 
 // Maintenance
 Route::resource('maintenance', MaintenanceController::class);
@@ -282,3 +291,44 @@ Route::patch('/service-tickets/{serviceTicket}/parts/{part}', [\App\Http\Control
     ->whereUuid('serviceTicket')->whereUuid('part')->name('service-tickets.parts.update');
 Route::delete('/service-tickets/{serviceTicket}/parts/{part}', [\App\Http\Controllers\ServiceTicketPartController::class, 'destroy'])
     ->whereUuid('serviceTicket')->whereUuid('part')->name('service-tickets.parts.destroy');
+
+// Maintenance status workflow (dedicated PATCH endpoint; existing CRUD is preserved).
+Route::patch(
+    '/maintenance/{maintenance}/change-status',
+    [\App\Http\Controllers\MaintenanceWorkflowController::class, 'changeStatus']
+)
+    ->whereUuid('maintenance')
+    ->name('maintenance.change-status');
+
+Route::get('/login', [CrmLoginController::class, 'create'])
+    ->name('login');
+
+Route::post('/login', [CrmLoginController::class, 'store'])
+    ->name('login.attempt');
+
+Route::post('/logout', [CrmLoginController::class, 'destroy'])
+    ->name('logout');
+
+require __DIR__ . '/activities.php';
+require __DIR__ . '/todos.php';
+
+require __DIR__ . '/crm_auth.php';
+
+// A7.4: Calendar routes
+require __DIR__ . '/calendar.php';
+
+// A7.4.10: private personal notes
+require __DIR__ . '/notes.php';
+
+// A7.4.12.1: read-only workspace audit, permission-gated.
+require __DIR__ . '/workspace_audit.php';
+
+// A7.4.11.1: private notifications and reminders
+require __DIR__ . '/workspace_notifications.php';
+
+// A7.4.5 Organization hierarchy (Super Admin only)
+require __DIR__ . '/organization.php';
+
+// A7.4.6 Team directory and membership (Super Admin only)
+require __DIR__ . '/teams.php';
+require __DIR__ . '/branches.php';

@@ -19,13 +19,25 @@ $itemCount = $opportunityItems->count();
     </div>
 
     <div class="actions">
-        <a href="{{ route('products.index') }}" class="btn">
+        
+{{-- A7105:products.index --}}
+@if(\App\Support\CrmViewAction::allows('products.index'))
+<a href="{{ route('products.index') }}" class="btn">
             &larr; Back to Products
         </a>
+@endif
+{{-- /A7105 --}}
 
-        <a href="{{ route('products.edit', $product) }}" class="btn primary">
+
+        
+{{-- A7105:products.edit --}}
+@if(\App\Support\CrmViewAction::allows('products.edit'))
+<a href="{{ route('products.edit', $product) }}" class="btn primary">
             Edit Product
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -240,13 +252,19 @@ $itemCount = $opportunityItems->count();
                                     <small>{{ $product->product_code ?: '-' }}</small>
 
                                     @if ($item->opportunity)
-                                    <a
+                                    
+{{-- A7105:opportunities.show --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.show'))
+<a
                                         class="item-opportunity-link"
                                         href="{{ route('opportunities.show', $item->opportunity) }}">
                                         {{ $item->opportunity->name
                                                         ?? $item->opportunity->opportunity_name
                                                         ?? 'Opportunity' }}
                                     </a>
+@endif
+{{-- /A7105 --}}
+
                                     @else
                                     <span class="muted">Opportunity unavailable</span>
                                     @endif
@@ -418,13 +436,19 @@ $itemCount = $opportunityItems->count();
 
                             <div class="modal-opportunity-name">
                                 @if ($item->opportunity)
-                                <a
+                                
+{{-- A7105:opportunities.show --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.show'))
+<a
                                     class="table-link"
                                     href="{{ route('opportunities.show', $item->opportunity) }}">
                                     {{ $item->opportunity->name
                                                 ?? $item->opportunity->opportunity_name
                                                 ?? 'Opportunity' }}
                                 </a>
+@endif
+{{-- /A7105 --}}
+
                                 @else
                                 <span class="muted">Opportunity unavailable</span>
                                 @endif

@@ -144,7 +144,10 @@
 
                     <div class="item-row-actions">
 
-                        <a
+                        
+{{-- A7105:opportunities.items.edit --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.items.edit'))
+<a
                             href="{{ route(
                                 'opportunities.items.edit',
                                 [
@@ -157,9 +160,15 @@
                             Edit
 
                         </a>
+@endif
+{{-- /A7105 --}}
 
 
-                        <form
+
+                        
+{{-- A7105:opportunities.items.destroy --}}
+@if(\App\Support\CrmViewAction::allows('opportunities.items.destroy'))
+<form
                             method="POST"
                             action="{{ route(
                                 'opportunities.items.destroy',
@@ -182,6 +191,9 @@
                             </button>
 
                         </form>
+@endif
+{{-- /A7105 --}}
+
 
                     </div>
 

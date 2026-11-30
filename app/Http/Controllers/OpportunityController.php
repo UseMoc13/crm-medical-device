@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Services\CrmSalesDataScope;
 use Illuminate\Support\Str;
 use App\Models\Product;
 
@@ -17,11 +18,11 @@ class OpportunityController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Opportunity::with([
+        $query = app(CrmSalesDataScope::class)->visible(Opportunity::with([
             'customer',
             'lead',
             'user',
-        ]);
+        ]), 'opportunities');
 
         /*
         |--------------------------------------------------------------------------
@@ -171,14 +172,9 @@ class OpportunityController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $users = User::query()
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get([
-                'user_id',
-                'name',
-                'email',
-            ]);
+        /* A797:opportunity_user_options */
+$users = app(\App\Services\CrmUserAssignmentEligibility::class)
+            ->options('sales', isset($opportunity) ? (string) ($opportunity->user_id ?? '') : null);
 
         $customers = Customer::query()
             ->orderBy('customer_name')
@@ -188,14 +184,14 @@ class OpportunityController extends Controller
                 'customer_code',
             ]);
 
-        $stages = Opportunity::query()
+        $stages = app(CrmSalesDataScope::class)->visible(Opportunity::query(), 'opportunities')
             ->whereNotNull('stage')
             ->where('stage', '!=', '')
             ->distinct()
             ->orderBy('stage')
             ->pluck('stage');
 
-        $statuses = Opportunity::query()
+        $statuses = app(CrmSalesDataScope::class)->visible(Opportunity::query(), 'opportunities')
             ->whereNotNull('status')
             ->where('status', '!=', '')
             ->distinct()
@@ -222,14 +218,9 @@ class OpportunityController extends Controller
      */
     public function create()
     {
-        $users = User::query()
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get([
-                'user_id',
-                'name',
-                'email',
-            ]);
+        /* A797:opportunity_user_options */
+$users = app(\App\Services\CrmUserAssignmentEligibility::class)
+            ->options('sales', isset($opportunity) ? (string) ($opportunity->user_id ?? '') : null);
 
         $customers = Customer::query()
             ->orderBy('customer_name')
@@ -329,6 +320,14 @@ class OpportunityController extends Controller
         |--------------------------------------------------------------------------
         */
 
+        if (app(CrmSalesDataScope::class)->enabled('opportunities')) {
+            $validated['user_id'] = app(CrmSalesDataScope::class)->authorizeOwner('opportunities', $validated['user_id'] ?? null);
+        }
+
+/* A797:opportunity_store_validation */
+        app(\App\Services\CrmUserAssignmentEligibility::class)
+            ->assertAssignable($validated['user_id'], 'sales', null, true);
+
         $validated['opportunity_code'] =
             $this->generateOpportunityCode();
 
@@ -350,6 +349,8 @@ class OpportunityController extends Controller
      */
     public function show(Request $request, Opportunity $opportunity)
     {
+        app(CrmSalesDataScope::class)->assertVisible(Opportunity::query(), 'opportunities', (string) $opportunity->getKey());
+
         $opportunity->load([
             'customer',
             'lead',
@@ -438,6 +439,8 @@ class OpportunityController extends Controller
         Request $request,
         Opportunity $opportunity
     ) {
+        app(CrmSalesDataScope::class)->assertVisible(Opportunity::query(), 'opportunities', (string) $opportunity->getKey());
+
         $query = $opportunity->items()
             ->with('product');
 
@@ -583,14 +586,11 @@ class OpportunityController extends Controller
      */
     public function edit(Opportunity $opportunity)
     {
-        $users = User::query()
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get([
-                'user_id',
-                'name',
-                'email',
-            ]);
+        app(CrmSalesDataScope::class)->assertVisible(Opportunity::query(), 'opportunities', (string) $opportunity->getKey());
+
+        /* A797:opportunity_user_options */
+$users = app(\App\Services\CrmUserAssignmentEligibility::class)
+            ->options('sales', isset($opportunity) ? (string) ($opportunity->user_id ?? '') : null);
 
         /*
         |--------------------------------------------------------------------------
@@ -665,6 +665,8 @@ class OpportunityController extends Controller
         Request $request,
         Opportunity $opportunity
     ) {
+        app(CrmSalesDataScope::class)->assertVisible(Opportunity::query(), 'opportunities', (string) $opportunity->getKey());
+
         $validated = $request->validate([
 
             'customer_id' => [
@@ -720,6 +722,14 @@ class OpportunityController extends Controller
             ],
         ]);
 
+        if (app(CrmSalesDataScope::class)->enabled('opportunities')) {
+            $validated['user_id'] = app(CrmSalesDataScope::class)->authorizeOwner('opportunities', $validated['user_id'] ?? null);
+        }
+
+/* A797:opportunity_update_validation */
+        app(\App\Services\CrmUserAssignmentEligibility::class)
+            ->assertAssignable($validated['user_id'], 'sales', (string) ($opportunity->user_id ?? ''), true);
+
         $opportunity->update(
             $validated
         );
@@ -743,6 +753,7 @@ class OpportunityController extends Controller
 public function destroy($id)
 {
     $opportunity = Opportunity::findOrFail($id);
+    app(CrmSalesDataScope::class)->assertVisible(Opportunity::query(), 'opportunities', (string) $opportunity->getKey());
 
     // Cek apakah Opportunity masih memiliki item produk
     $hasItems = \Illuminate\Support\Facades\DB::table('opportunity_items')

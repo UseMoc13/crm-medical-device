@@ -18,13 +18,28 @@
 
 
     <div class="actions">
+        @if(auth()->check() && app(\App\Services\CrmPermissionResolver::class)->isSuperAdmin(auth()->user()))
+            
+{{-- A7105:organization.index --}}
+@if(\App\Support\CrmViewAction::allows('organization.index'))
+<a href="{{ route('organization.index') }}" class="btn">Organization Structure</a>
+@endif
+{{-- /A7105 --}}
 
-        <a
+        @endif
+
+        
+{{-- A7105:users.create --}}
+@if(\App\Support\CrmViewAction::allows('users.create'))
+<a
             href="{{ route('users.create') }}"
             class="btn primary"
         >
             + New User
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -104,7 +119,10 @@
 
                 @if(request('search'))
 
-                    <a
+                    
+{{-- A7105:users.index --}}
+@if(\App\Support\CrmViewAction::allows('users.index'))
+<a
                         href="{{ route(
                             'users.index',
                             request()->except(
@@ -117,6 +135,9 @@
                     >
                         ×
                     </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -277,12 +298,18 @@
                 'direction'
             ]))
 
-                <a
+                
+{{-- A7105:users.index --}}
+@if(\App\Support\CrmViewAction::allows('users.index'))
+<a
                     href="{{ route('users.index') }}"
                     class="btn user-reset-button"
                 >
                     Reset
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 
@@ -433,7 +460,10 @@
 
                                 <div class="user-table-info">
 
-                                    <a
+                                    
+{{-- A7105:users.show --}}
+@if(\App\Support\CrmViewAction::allows('users.show'))
+<a
                                         href="{{ route(
                                             'users.show',
                                             $user
@@ -446,6 +476,9 @@
                                         </strong>
 
                                     </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                                     <span>
@@ -471,6 +504,9 @@
 
                                 </span>
 
+                                @foreach($user->roles->where('pivot.is_primary', false) as $additionalRole)
+                                    <span class="user-role-badge" title="Additional Role" style="margin-left:6px; opacity:.82;">+ {{ $additionalRole->role_name }}</span>
+                                @endforeach
                             @else
 
                                 <span class="muted">
@@ -577,7 +613,10 @@
 
                                 {{-- View --}}
 
-                                <a
+                                
+{{-- A7105:users.show --}}
+@if(\App\Support\CrmViewAction::allows('users.show'))
+<a
                                     href="{{ route(
                                         'users.show',
                                         $user
@@ -588,11 +627,17 @@
                                 >
                                     👁
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                                 {{-- Edit --}}
 
-                                <a
+                                
+{{-- A7105:users.edit --}}
+@if(\App\Support\CrmViewAction::allows('users.edit'))
+<a
                                     href="{{ route(
                                         'users.edit',
                                         $user
@@ -603,11 +648,17 @@
                                 >
                                     ✎
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                                 {{-- Delete --}}
 
-                                <form
+                                
+{{-- A7105:users.destroy --}}
+@if(\App\Support\CrmViewAction::allows('users.destroy'))
+<form
                                     action="{{ route(
                                         'users.destroy',
                                         $user
@@ -632,6 +683,9 @@
                                     </button>
 
                                 </form>
+@endif
+{{-- /A7105 --}}
+
 
                             </div>
 

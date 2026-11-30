@@ -192,7 +192,10 @@
 
                 @if(!empty($search))
 
-                    <a
+                    
+{{-- A7105:inventories.index --}}
+@if(\App\Support\CrmViewAction::allows('inventories.index'))
+<a
                         href="{{ route(
                             'inventories.index',
                             request()->except('search', 'page')
@@ -203,6 +206,9 @@
                     >
                         ×
                     </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -389,12 +395,18 @@
                 'direction'
             ]))
 
-                <a
+                
+{{-- A7105:inventories.index --}}
+@if(\App\Support\CrmViewAction::allows('inventories.index'))
+<a
                     href="{{ route('inventories.index') }}"
                     class="btn inventory-reset-button"
                 >
                     Reset
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 

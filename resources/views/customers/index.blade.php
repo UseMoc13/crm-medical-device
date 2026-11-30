@@ -16,12 +16,18 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:customers.create --}}
+@if(\App\Support\CrmViewAction::allows('customers.create'))
+<a
             href="{{ route('customers.create') }}"
             class="btn primary"
         >
             + New Customer
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -83,13 +89,19 @@
 
                 @if(request('search'))
 
-                    <a
+                    
+{{-- A7105:customers.index --}}
+@if(\App\Support\CrmViewAction::allows('customers.index'))
+<a
                         href="{{ route('customers.index', request()->except('search', 'page')) }}"
                         class="customer-search-clear"
                         title="Clear search"
                     >
                         ×
                     </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -232,12 +244,18 @@
                 'direction'
             ]))
 
-                <a
+                
+{{-- A7105:customers.index --}}
+@if(\App\Support\CrmViewAction::allows('customers.index'))
+<a
                     href="{{ route('customers.index') }}"
                     class="btn customer-reset-button"
                 >
                     Reset
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 
@@ -328,7 +346,10 @@
 
                         <td>
 
-                            <a
+                            
+{{-- A7105:customers.show --}}
+@if(\App\Support\CrmViewAction::allows('customers.show'))
+<a
                                 href="{{ route('customers.show', $customer) }}"
                                 class="customer-name-link"
                             >
@@ -338,6 +359,9 @@
                                 </strong>
 
                             </a>
+@endif
+{{-- /A7105 --}}
+
 
                             @if($customer->email)
 
@@ -427,7 +451,10 @@
 
                         <td>
                                 <div class="table-actions">
-                                    <a
+                                    
+{{-- A7105:customers.show --}}
+@if(\App\Support\CrmViewAction::allows('customers.show'))
+<a
                                         href="{{ route('customers.show', $customer->customer_id) }}"
                                         class="action-btn view"
                                         title="View"
@@ -438,8 +465,14 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:customers.edit --}}
+@if(\App\Support\CrmViewAction::allows('customers.edit'))
+<a
                                         href="{{ route('customers.edit', $customer->customer_id) }}"
                                         class="action-btn edit"
                                         title="Edit"
@@ -450,8 +483,14 @@
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:customers.destroy --}}
+@if(\App\Support\CrmViewAction::allows('customers.destroy'))
+<form
                                         action="{{ route('customers.destroy', $customer->customer_id) }}"
                                         method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this Customer?')"
@@ -473,6 +512,9 @@
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
                                 </div>
                             </td>
 

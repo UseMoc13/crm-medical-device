@@ -92,7 +92,10 @@
                 >
 
                 @if(request('search'))
-                <a
+                
+{{-- A7105:serial-numbers.index --}}
+@if(\App\Support\CrmViewAction::allows('serial-numbers.index'))
+<a
                     href="{{ route('serial-numbers.index', request()->except('search', 'page')) }}"
                     class="serial-search-clear"
                     title="Clear search"
@@ -100,6 +103,9 @@
                 >
                 
                 </a>
+@endif
+{{-- /A7105 --}}
+
                 @endif
 
             </div>
@@ -443,7 +449,10 @@
 
                             <td>
                                 <div class="table-actions">
-                                    <a
+                                    
+{{-- A7105:serial-numbers.show --}}
+@if(\App\Support\CrmViewAction::allows('serial-numbers.show'))
+<a
                                         href="{{ route('serial-numbers.show', $serial->serial_number_id) }}"
                                         class="action-btn view"
                                         title="View"
@@ -454,8 +463,14 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:serial-numbers.edit --}}
+@if(\App\Support\CrmViewAction::allows('serial-numbers.edit'))
+<a
                                         href="{{ route('serial-numbers.edit', $serial->serial_number_id) }}"
                                         class="action-btn edit"
                                         title="Edit"
@@ -466,8 +481,14 @@
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:serial-numbers.destroy --}}
+@if(\App\Support\CrmViewAction::allows('serial-numbers.destroy'))
+<form
                                         action="{{ route('serial-numbers.destroy', $serial->serial_number_id) }}"
                                         method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this warranty?')"
@@ -489,6 +510,9 @@
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
                                 </div>
                             </td>
 

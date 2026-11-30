@@ -19,12 +19,18 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:users.index --}}
+@if(\App\Support\CrmViewAction::allows('users.index'))
+<a
             href="{{ route('users.index') }}"
             class="btn"
         >
             ← Back to Users
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -71,7 +77,10 @@
 
     <div class="card-body">
 
-        <form
+        
+{{-- A7105:users.store --}}
+@if(\App\Support\CrmViewAction::allows('users.store'))
+<form
             method="POST"
             action="{{ route('users.store') }}"
             id="userCreateForm"
@@ -207,6 +216,25 @@
                     </div>
 
 
+{{-- Additional roles: Super Admin-only management (A5). --}}
+<div class="form-group" style="margin-top: 18px;">
+    <label>Additional Roles <span style="font-weight:normal; color:#64748b;">(Optional)</span></label>
+    <div style="border:1px solid #dce4eb; border-radius:10px; padding:12px 15px; display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:10px;">
+        @foreach($roles as $additionalRole)
+            <label class="crm-additional-role-choice" data-crm-role-id="{{ $additionalRole->role_id }}" style="display:flex;align-items:center;gap:9px;margin:0;font-weight:500;cursor:pointer;">
+                <input type="checkbox" name="additional_role_ids[]" value="{{ $additionalRole->role_id }}"
+                    @checked(in_array((string) $additionalRole->role_id, array_map('strval', old('additional_role_ids', []))))
+                    style="width:16px;height:16px;flex:none;">
+                <span>{{ $additionalRole->role_name }}</span>
+            </label>
+        @endforeach
+    </div>
+    <span class="form-hint">Only assign roles for duties this employee actually performs. Do not select the Primary Role again.</span>
+    @error('additional_role_ids') <span class="form-error">{{ $message }}</span> @enderror
+    @error('additional_role_ids.*') <span class="form-error">{{ $message }}</span> @enderror
+</div>
+
+
                     {{-- Branch --}}
 
                     <div class="form-group">
@@ -242,6 +270,16 @@
                         <span class="form-hint">
                             Optional branch assignment for this user.
                         </span>
+                        
+{{-- A7105:branches.index --}}
+@if(\App\Support\CrmViewAction::allows('branches.index'))
+<a href="{{ route('branches.index') }}"
+                           class="form-hint" style="display:inline-block;margin-top:6px;color:#168d81;font-weight:650;">
+                            Manage Branches →
+                        </a>
+@endif
+{{-- /A7105 --}}
+
 
                         @error('branch_id')
 
@@ -374,12 +412,18 @@
 
                     <div class="form-actions">
 
-                        <a
+                        
+{{-- A7105:users.index --}}
+@if(\App\Support\CrmViewAction::allows('users.index'))
+<a
                             href="{{ route('users.index') }}"
                             class="btn"
                         >
                             Cancel
                         </a>
+@endif
+{{-- /A7105 --}}
+
 
                         <button
                             type="submit"
@@ -504,6 +548,9 @@
             </div>
 
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -1010,6 +1057,27 @@ document.addEventListener(
     }
 );
 
+</script>
+
+
+<script>
+// A6.1: Prevent selecting the Primary Role again as Additional Role.
+document.addEventListener('DOMContentLoaded', function () {
+    const primary = document.getElementById('role_id');
+    if (!primary) return;
+    const choices = document.querySelectorAll('.crm-additional-role-choice');
+    function syncAdditionalRoles() {
+        choices.forEach(function (choice) {
+            const duplicate = primary.value !== '' && choice.dataset.crmRoleId === primary.value;
+            const checkbox = choice.querySelector('input[type="checkbox"]');
+            if (duplicate && checkbox) checkbox.checked = false;
+            choice.hidden = duplicate;
+            choice.style.display = duplicate ? 'none' : 'flex';
+        });
+    }
+    primary.addEventListener('change', syncAdditionalRoles);
+    syncAdditionalRoles();
+});
 </script>
 
 @endsection

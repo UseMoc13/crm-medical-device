@@ -14,6 +14,9 @@
     );
 @endphp
 
+
+{{-- A7105:maintenance.records.update --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.records.update'))
 <form
     method="POST"
     action="{{ $isEdit
@@ -66,7 +69,8 @@
                             data-name="{{ $user->name }}"
                             @selected(old('user_id', $isEdit ? $record->user_id : $maintenance->user_id) == $user->user_id)
                         >
-                            {{ $user->name }}
+                            {{-- A797:legacy_option_label --}}
+{{ $user->name }}@if($user->assignment_warning ?? false) — Previous assignment (review role/status)@endif
                         </option>
                     @endforeach
                 </select>
@@ -169,12 +173,18 @@
             @endif
 
             <div class="mt-form-actions">
-                <a
+                
+{{-- A7105:maintenance.show --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.show'))
+<a
                     href="{{ route('maintenance.show', $maintenance->maintenance_schedule_id) }}"
                     class="btn"
                 >
                     Cancel
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                 <button type="submit" class="btn primary">
                     {{ $isEdit ? 'Save Changes' : 'Save Record' }}
@@ -232,3 +242,6 @@
 
     </div>
 </form>
+@endif
+{{-- /A7105 --}}
+

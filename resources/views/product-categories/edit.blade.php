@@ -21,7 +21,10 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:product-categories.show --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.show'))
+<a
             href="{{ route(
                 'product-categories.show',
                 $productCategory
@@ -30,6 +33,9 @@
         >
             ← Back to Category
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -83,7 +89,10 @@
     <div class="card-body">
 
 
-        <form
+        
+{{-- A7105:product-categories.update --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.update'))
+<form
             method="POST"
             action="{{ route(
                 'product-categories.update',
@@ -198,7 +207,10 @@
 
                     <div class="form-actions">
 
-                        <a
+                        
+{{-- A7105:product-categories.show --}}
+@if(\App\Support\CrmViewAction::allows('product-categories.show'))
+<a
                             href="{{ route(
                                 'product-categories.show',
                                 $productCategory
@@ -207,6 +219,9 @@
                         >
                             Cancel
                         </a>
+@endif
+{{-- /A7105 --}}
+
 
                         <button
                             type="submit"
@@ -332,6 +347,9 @@
             </div>
 
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

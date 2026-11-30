@@ -33,7 +33,13 @@
                 @endforeach
             </select>
             <button type="submit" class="btn primary">Search</button>
-            <a class="btn" href="{{ route('sales_orders.index') }}">Reset</a>
+            
+{{-- A7105:sales_orders.index --}}
+@if(\App\Support\CrmViewAction::allows('sales_orders.index'))
+<a class="btn" href="{{ route('sales_orders.index') }}">Reset</a>
+@endif
+{{-- /A7105 --}}
+
         </form>
     </div>
     <div class="so-table-scroll">
@@ -54,10 +60,22 @@
                 @forelse($orders as $order)
                     <tr>
                         <td>{{ $orders->firstItem() + $loop->index }}</td>
-                        <td><a class="so-strong-link" href="{{ route('sales-orders.show', $order) }}">{{ $order->sales_order_number }}</a></td>
+                        <td>
+{{-- A7105:sales-orders.show --}}
+@if(\App\Support\CrmViewAction::allows('sales-orders.show'))
+<a class="so-strong-link" href="{{ route('sales-orders.show', $order) }}">{{ $order->sales_order_number }}</a>
+@endif
+{{-- /A7105 --}}
+</td>
                         <td>
                             @if($order->quotation)
-                                <a class="so-text-link" href="{{ route('quotations.show', $order->quotation) }}" title="Open original quotation">{{ $order->quotation->quotation_number }} <span aria-hidden="true">↗</span></a>
+                                
+{{-- A7105:quotations.show --}}
+@if(\App\Support\CrmViewAction::allows('quotations.show'))
+<a class="so-text-link" href="{{ route('quotations.show', $order->quotation) }}" title="Open original quotation">{{ $order->quotation->quotation_number }} <span aria-hidden="true">↗</span></a>
+@endif
+{{-- /A7105 --}}
+
                             @else
                                 <span class="so-muted">-</span>
                             @endif
@@ -68,8 +86,20 @@
                         <td><span class="so-status so-status-{{ strtolower((string)($order->status ?? 'draft')) }}">{{ ucfirst(str_replace('_', ' ', $order->status ?? 'draft')) }}</span></td>
                         <td>
                             <div class="so-actions">
-                                <a class="so-action" href="{{ route('sales-orders.show', $order) }}" title="View sales order">View</a>
-                                <a class="so-action" href="{{ route('sales-orders.download', $order) }}" title="Download PDF sales order">Download</a>
+                                
+{{-- A7105:sales-orders.show --}}
+@if(\App\Support\CrmViewAction::allows('sales-orders.show'))
+<a class="so-action" href="{{ route('sales-orders.show', $order) }}" title="View sales order">View</a>
+@endif
+{{-- /A7105 --}}
+
+                                
+{{-- A7105:sales-orders.download --}}
+@if(\App\Support\CrmViewAction::allows('sales-orders.download'))
+<a class="so-action" href="{{ route('sales-orders.download', $order) }}" title="Download PDF sales order">Download</a>
+@endif
+{{-- /A7105 --}}
+
                             </div>
                         </td>
                     </tr>

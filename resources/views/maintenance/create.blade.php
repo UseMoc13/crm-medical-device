@@ -11,9 +11,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('maintenance.index') }}" class="btn">
+        
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index') }}" class="btn">
             ← Back to Maintenance
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -34,6 +40,30 @@
     </div>
 @endif
 
+@if($recurringSource)
+    <div class="mt-followup-notice" role="status">
+        <strong>Next Preventive Maintenance · {{ $recurringMonths }} months</strong>
+        <p>Scheduling the next preventive visit for device <b>{{ $recurringSource->serialNumber?->serial_number }}</b>.
+        Suggested date: <b>{{ $recurringSuggestedDate }}</b> (calculated from the previous scheduled date).
+        You may adjust the date before saving. The completed maintenance record remains unchanged.</p>
+    </div>
+@endif
+
+@if($followupSource)
+    <div class="mt-followup-notice" role="status">
+        <strong>Follow-up Maintenance</strong>
+        <p>Creating a new Corrective maintenance schedule for device <b>{{ $followupSource->serialNumber?->serial_number }}</b>,
+        originating from 
+{{-- A7105:maintenance.show --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.show'))
+<a href="{{ route('maintenance.show', $followupSource->getKey()) }}">{{ $followupSource->maintenance_type }} maintenance</a>
+@endif
+{{-- /A7105 --}}
+.
+        The original maintenance records will remain unchanged. Select a new date and confirm the assigned technician.</p>
+    </div>
+@endif
+
 <div class="card mt-card">
     <div class="card-head">
         <div>
@@ -47,6 +77,6 @@
     </div>
 </div>
 
-@include('maintenance._styles')
+@include('maintenance._style')
 
 @endsection

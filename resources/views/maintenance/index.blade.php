@@ -14,47 +14,112 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('maintenance.create') }}" class="btn primary">
+        
+{{-- A7105:maintenance.create --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.create'))
+<a href="{{ route('maintenance.create') }}" class="btn primary">
             + New Maintenance Schedule
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
-@if(session('success'))
-    <div class="alert success">{{ session('success') }}</div>
-@endif
 
-@if(session('error'))
-    <div class="alert error">{{ session('error') }}</div>
+{{-- DUE-DATE MONITORING: 7-day window, informational only. --}}
+<div class="mt-due-overview" role="group" aria-label="Maintenance due date monitoring">
+    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index', ['status' => 'due_today']) }}" class="mt-due-card {{ request('status') === 'due_today' ? 'is-active' : '' }}">
+        <span class="mt-due-title">Due Today</span>
+        <strong>{{ number_format($summary['due_today']) }}</strong>
+        <small>Open schedules planned for today</small>
+    </a>
 @endif
+{{-- /A7105 --}}
 
+    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index', ['status' => 'due_soon']) }}" class="mt-due-card soon {{ request('status') === 'due_soon' ? 'is-active' : '' }}">
+        <span class="mt-due-title">Due Soon · 7 Days</span>
+        <strong>{{ number_format($summary['due_soon']) }}</strong>
+        <small>Tomorrow through the next 7 days</small>
+    </a>
+@endif
+{{-- /A7105 --}}
+
+    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index', ['status' => 'overdue']) }}" class="mt-due-card overdue {{ request('status') === 'overdue' ? 'is-active' : '' }}">
+        <span class="mt-due-title">Overdue</span>
+        <strong>{{ number_format($summary['overdue']) }}</strong>
+        <small>Open schedules past their due date</small>
+    </a>
+@endif
+{{-- /A7105 --}}
+
+</div>
 
 {{-- SUMMARY --}}
 <div class="mt-summary">
-    <a href="{{ route('maintenance.index') }}" class="mt-summary-card">
+    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index') }}" class="mt-summary-card">
         <span>Total Schedules</span>
         <strong>{{ $summary['total'] }}</strong>
     </a>
+@endif
+{{-- /A7105 --}}
 
-    <a href="{{ route('maintenance.index', ['status' => 'Scheduled']) }}" class="mt-summary-card">
+
+    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index', ['status' => 'Scheduled']) }}" class="mt-summary-card">
         <span>Scheduled</span>
         <strong>{{ $summary['scheduled'] }}</strong>
     </a>
+@endif
+{{-- /A7105 --}}
 
-    <a href="{{ route('maintenance.index', ['status' => 'In Progress']) }}" class="mt-summary-card">
+
+    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index', ['status' => 'In Progress']) }}" class="mt-summary-card">
         <span>In Progress</span>
         <strong>{{ $summary['in_progress'] }}</strong>
     </a>
+@endif
+{{-- /A7105 --}}
 
-    <a href="{{ route('maintenance.index', ['status' => 'Completed']) }}" class="mt-summary-card">
+
+    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index', ['status' => 'Completed']) }}" class="mt-summary-card">
         <span>Completed</span>
         <strong>{{ $summary['completed'] }}</strong>
     </a>
+@endif
+{{-- /A7105 --}}
 
-    <a href="{{ route('maintenance.index', ['status' => 'overdue']) }}" class="mt-summary-card danger">
+
+    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index', ['status' => 'overdue']) }}" class="mt-summary-card danger">
         <span>Overdue</span>
         <strong>{{ $summary['overdue'] }}</strong>
     </a>
+@endif
+{{-- /A7105 --}}
+
 </div>
 
 
@@ -84,12 +149,18 @@
                 >
 
                 @if(request('search'))
-                    <a
+                    
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a
                         href="{{ route('maintenance.index', request()->except('search', 'page')) }}"
                         class="mt-search-clear"
                         title="Clear search"
                         aria-label="Clear search"
                     >×</a>
+@endif
+{{-- /A7105 --}}
+
                 @endif
             </div>
 
@@ -103,6 +174,8 @@
                         </option>
                     @endforeach
 
+                    <option value="due_today" @selected(request('status') === 'due_today')>Due Today</option>
+                    <option value="due_soon" @selected(request('status') === 'due_soon')>Due Soon (7 Days)</option>
                     <option value="overdue" @selected(request('status') === 'overdue')>Overdue</option>
                 </select>
             </div>
@@ -138,7 +211,13 @@
             <button type="submit" class="btn mt-filter-btn">Filter</button>
 
             @if(request()->hasAny(['search', 'status', 'type', 'sort', 'direction']))
-                <a href="{{ route('maintenance.index') }}" class="btn mt-filter-btn">Reset</a>
+                
+{{-- A7105:maintenance.index --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.index'))
+<a href="{{ route('maintenance.index') }}" class="btn mt-filter-btn">Reset</a>
+@endif
+{{-- /A7105 --}}
+
             @endif
 
         </form>
@@ -152,7 +231,7 @@
                 @endif
 
                 @if(request('status'))
-                    <span class="mt-chip">Status: {{ ucfirst(request('status')) }}</span>
+                    <span class="mt-chip">Status: {{ match(request('status')) { 'due_today' => 'Due Today', 'due_soon' => 'Due Soon (7 Days)', 'overdue' => 'Overdue', default => request('status') } }}</span>
                 @endif
 
                 @if(request('type'))
@@ -187,6 +266,10 @@
                         @php
                             $serial = $maintenance->serialNumber;
                             $overdue = $maintenance->isOverdue();
+                            $openSchedule = in_array($maintenance->status, ['Scheduled', 'In Progress'], true);
+                            $dueToday = $openSchedule && $maintenance->scheduled_date?->isToday();
+                            $dueSoon = $openSchedule && ! $dueToday && ! $overdue
+                                && $maintenance->scheduled_date?->between(today()->addDay(), today()->addDays(7), true);
                         @endphp
 
                         <tr>
@@ -196,12 +279,18 @@
                             </td>
 
                             <td>
-                                <a
+                                
+{{-- A7105:maintenance.show --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.show'))
+<a
                                     href="{{ route('maintenance.show', $maintenance->maintenance_schedule_id) }}"
                                     class="mt-link"
                                 >
                                     {{ $serial?->serial_number ?? '-' }}
                                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                                 <div class="mt-sub">
                                     {{ $serial?->product?->product_name ?? 'Unknown Product' }}
@@ -220,11 +309,11 @@
                                 {{ $maintenance->scheduled_date?->format('d M Y') ?? '-' }}
 
                                 @if($overdue)
-                                    <div>
-                                        <span class="mt-overdue-tag">
-                                            OVERDUE {{ $maintenance->scheduled_date->diffInDays(today()) }}d
-                                        </span>
-                                    </div>
+                                    <div><span class="mt-overdue-tag">OVERDUE {{ (int) $maintenance->scheduled_date->diffInDays(today()) }}d</span></div>
+                                @elseif($dueToday)
+                                    <div><span class="mt-due-tag today">DUE TODAY</span></div>
+                                @elseif($dueSoon)
+                                    <div><span class="mt-due-tag soon">DUE SOON · {{ (int) today()->diffInDays($maintenance->scheduled_date) }}d</span></div>
                                 @endif
                             </td>
 
@@ -248,7 +337,10 @@
                                 <div class="mt-actions">
 
                                     @if($maintenance->status !== 'Cancelled')
-                                        <a
+                                        
+{{-- A7105:maintenance.records.create --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.records.create'))
+<a
                                             href="{{ route('maintenance.records.create', $maintenance->maintenance_schedule_id) }}"
                                             class="mt-icon-btn add"
                                             title="Add Maintenance Record"
@@ -258,9 +350,15 @@
                                                 <path d="M12 5v14M5 12h14"/>
                                             </svg>
                                         </a>
+@endif
+{{-- /A7105 --}}
+
                                     @endif
 
-                                    <a
+                                    
+{{-- A7105:maintenance.show --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.show'))
+<a
                                         href="{{ route('maintenance.show', $maintenance->maintenance_schedule_id) }}"
                                         class="mt-icon-btn view"
                                         title="View"
@@ -271,23 +369,41 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:maintenance.edit --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.edit'))
+<a
                                         href="{{ route('maintenance.edit', $maintenance->maintenance_schedule_id) }}"
-                                        class="mt-icon-btn edit"
+                                        class="mt-icon-btn edit js-mt-protected-action"
                                         title="Edit"
                                         aria-label="Edit maintenance"
+                                        data-action="edit"
+                                        data-status="{{ $maintenance->status }}"
                                     >
                                         <svg viewBox="0 0 24 24" aria-hidden="true">
                                             <path d="M12 20h9"/>
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:maintenance.destroy --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.destroy'))
+<form
                                         action="{{ route('maintenance.destroy', $maintenance->maintenance_schedule_id) }}"
                                         method="POST"
-                                        onsubmit="return confirm('Delete this maintenance schedule and all of its records?')"
+                                        class="js-mt-delete-form"
+                                        data-status="{{ $maintenance->status }}"
+                                        data-records="{{ $maintenance->records_count }}"
+                                        data-device="{{ $maintenance->serialNumber?->serial_number ?? 'Unknown Device' }}"
+                                        data-type="{{ $maintenance->maintenance_type }}"
                                     >
                                         @csrf
                                         @method('DELETE')
@@ -306,6 +422,9 @@
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
 
                                 </div>
                             </td>
@@ -347,6 +466,123 @@
     </div>
 </div>
 
-@include('maintenance._styles')
+
+{{-- Shared Maintenance delete confirmation / protected-action dialog. --}}
+<div id="mtDeleteConfirmModal" class="mt-confirm-modal" aria-hidden="true">
+    <div class="mt-confirm-backdrop" data-mt-close></div>
+    <section class="mt-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="mtConfirmTitle" aria-describedby="mtConfirmText" tabindex="-1">
+        <button type="button" class="mt-confirm-x" data-mt-close aria-label="Close dialog">&times;</button>
+        <div class="mt-confirm-icon" id="mtConfirmIcon" aria-hidden="true">!</div>
+        <h3 id="mtConfirmTitle">Delete Maintenance Schedule?</h3>
+        <p id="mtConfirmText">This action cannot be undone.</p>
+        <div id="mtConfirmDevice" class="mt-confirm-device" hidden></div>
+        <div class="mt-confirm-buttons">
+            <button type="button" class="btn" data-mt-close id="mtConfirmCancel">Cancel</button>
+            <button type="button" class="btn danger" id="mtConfirmProceed">Delete Schedule</button>
+        </div>
+    </section>
+</div>
+
+<script>
+(() => {
+    const modal = document.getElementById('mtDeleteConfirmModal');
+    if (!modal) return;
+    const dialog = modal.querySelector('.mt-confirm-dialog');
+    const title = document.getElementById('mtConfirmTitle');
+    const message = document.getElementById('mtConfirmText');
+    const device = document.getElementById('mtConfirmDevice');
+    const confirm = document.getElementById('mtConfirmProceed');
+    const cancel = document.getElementById('mtConfirmCancel');
+    const symbol = document.getElementById('mtConfirmIcon');
+    let pendingForm = null;
+    let opener = null;
+    let committing = false;
+
+    function openModal({heading, body, deviceText = '', destructive = false, form = null}, trigger) {
+        pendingForm = form;
+        opener = trigger;
+        committing = false;
+        title.textContent = heading;
+        message.textContent = body;
+        device.textContent = deviceText;
+        device.hidden = !deviceText;
+        confirm.hidden = !destructive;
+        confirm.disabled = false;
+        confirm.textContent = 'Delete Schedule';
+        cancel.textContent = destructive ? 'Cancel' : 'OK';
+        symbol.classList.toggle('mt-confirm-icon-warning', !destructive);
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('mt-confirm-open');
+        dialog.focus();
+    }
+    function closeModal() {
+        if (committing) return;
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('mt-confirm-open');
+        pendingForm = null;
+        opener?.focus();
+    }
+    modal.querySelectorAll('[data-mt-close]').forEach(btn => btn.addEventListener('click', closeModal));
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+        if (e.key === 'Tab' && modal.classList.contains('open')) {
+            const focusable = [...dialog.querySelectorAll('button:not([hidden]):not([disabled])')];
+            if (!focusable.length) return;
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+    });
+
+    document.querySelectorAll('.js-mt-protected-action').forEach(link => {
+        link.addEventListener('click', e => {
+            const status = link.dataset.status;
+            if (!['Completed', 'Cancelled'].includes(status)) return;
+            e.preventDefault();
+            openModal({
+                heading: 'Edit Not Allowed',
+                body: `This maintenance schedule is ${status}. Finalized maintenance schedules are read-only and cannot be edited.`
+            }, link);
+        });
+    });
+
+    document.querySelectorAll('.js-mt-delete-form').forEach(form => {
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            if (committing) return;
+            const status = form.dataset.status;
+            const count = Number(form.dataset.records || 0);
+            const trigger = e.submitter || form.querySelector('button[type="submit"]');
+            if (status !== 'Scheduled' || count > 0) {
+                openModal({
+                    heading: 'Delete Not Allowed',
+                    body: `This maintenance schedule is ${status}${count ? ` and has ${count} maintenance record(s)` : ''}. Only a Scheduled maintenance without records can be deleted.`
+                }, trigger);
+                return;
+            }
+            openModal({
+                heading: 'Delete Maintenance Schedule?',
+                body: 'Are you sure you want to permanently delete this maintenance schedule? This action cannot be undone.',
+                deviceText: `${form.dataset.device || 'Unknown Device'} · ${form.dataset.type || 'Maintenance'}`,
+                destructive: true,
+                form
+            }, trigger);
+        });
+    });
+
+    confirm.addEventListener('click', () => {
+        if (!pendingForm || committing) return;
+        committing = true;
+        confirm.disabled = true;
+        confirm.textContent = 'Deleting...';
+        // Native form submission bypasses the submit event listener; Laravel validates again.
+        HTMLFormElement.prototype.submit.call(pendingForm);
+    });
+})();
+</script>
+
+@include('maintenance._style')
 
 @endsection

@@ -8,9 +8,15 @@
         <p>Create a new medical device installation record.</p>
     </div>
 
-    <a href="{{ route('installations.index') }}" class="btn">
+    
+{{-- A7105:installations.index --}}
+@if(\App\Support\CrmViewAction::allows('installations.index'))
+<a href="{{ route('installations.index') }}" class="btn">
         &larr; Back to Installations
     </a>
+@endif
+{{-- /A7105 --}}
+
 </div>
 
 @if ($errors->any())
@@ -45,7 +51,10 @@
             </div>
         @endif
 
-        <form
+        
+{{-- A7105:installations.store --}}
+@if(\App\Support\CrmViewAction::allows('installations.store'))
+<form
             action="{{ route('installations.store') }}"
             method="POST"
         >
@@ -100,7 +109,8 @@
                                         ?? $user->full_name
                                         ?? $user->username
                                         ?? $user->email
-                                        ?? $user->user_id }}
+                                        {{-- A797:legacy_option_label --}}
+?? $user->user_id }}@if($user->assignment_warning ?? false) — Previous assignment (review role/status)@endif
                                 </option>
                             @endforeach
                         </select>
@@ -172,9 +182,15 @@
             </div>
 
             <div class="installation-form-actions">
-                <a href="{{ route('installations.index') }}" class="btn">
+                
+{{-- A7105:installations.index --}}
+@if(\App\Support\CrmViewAction::allows('installations.index'))
+<a href="{{ route('installations.index') }}" class="btn">
                     Cancel
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
                 <button
                     type="submit"
@@ -185,6 +201,9 @@
                 </button>
             </div>
         </form>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 

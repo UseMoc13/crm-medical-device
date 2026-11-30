@@ -5,6 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\Branch;
+use App\Services\UserRoleAssignmentService;
+use App\Services\CrmPermissionResolver;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -18,6 +22,7 @@ class UserController extends Controller
         $query = User::query()
             ->with([
                 'role',
+                'roles',
                 'branch',
             ]);
 
@@ -63,10 +68,7 @@ class UserController extends Controller
 
         if ($request->filled('role_id')) {
 
-            $query->where(
-                'role_id',
-                $request->role_id
-            );
+            $query->whereHas('roles', fn ($q) => $q->where('roles.role_id', $request->role_id));
         }
 
 
@@ -170,7 +172,10 @@ class UserController extends Controller
      */
     public function create()
     {
+        $this->assertSuperAdminActor();
         $roles = Role::query()
+            ->where('is_system', false)
+            ->whereRaw('LOWER(role_name) <> ?', ['super admin'])
             ->orderBy('role_name')
             ->get([
                 'role_id',
@@ -208,6 +213,9 @@ class UserController extends Controller
                 'uuid',
                 'exists:roles,role_id',
             ],
+
+            'additional_role_ids' => ['sometimes', 'array', 'max:20'],
+            'additional_role_ids.*' => ['required', 'uuid', 'distinct', 'exists:roles,role_id'],
 
             'branch_id' => [
                 'nullable',
@@ -254,7 +262,23 @@ class UserController extends Controller
         ]);
 
 
-        User::create($validated);
+        $this->assertSuperAdminActor();
+        $this->assertNotProtectedRole((string) $validated['role_id']);
+        $additionalRoleIds = $validated['additional_role_ids'] ?? [];
+        unset($validated['additional_role_ids']);
+
+        DB::transaction(function () use ($validated, $additionalRoleIds) {
+            $user = new User();
+            $user->forceFill(array_merge($validated, ['user_id' => (string) Str::uuid()]));
+            $user->save();
+            $user = User::query()->whereKey($user->user_id)->lockForUpdate()->firstOrFail();
+            app(UserRoleAssignmentService::class)->syncAssignments(
+                $user,
+                (string) $validated['role_id'],
+                $additionalRoleIds,
+                (string) auth()->id()
+            );
+        });
 
 
         return redirect()
@@ -274,6 +298,7 @@ class UserController extends Controller
         $user->load([
             'role',
             'branch',
+            'roles',
         ]);
 
 
@@ -289,7 +314,12 @@ class UserController extends Controller
      */
     public function edit(User $user)
     {
+        $this->assertSuperAdminActor();
+        $this->assertNotProtectedUser($user);
+        $user->load('roles');
         $roles = Role::query()
+            ->where('is_system', false)
+            ->whereRaw('LOWER(role_name) <> ?', ['super admin'])
             ->orderBy('role_name')
             ->get([
                 'role_id',
@@ -305,12 +335,17 @@ class UserController extends Controller
             ]);
 
 
+        /* A798:user_assignment_impact */
+        $assignmentImpact = app(\App\Services\CrmAssignmentIntegrityReport::class)
+            ->forUser((string) $user->getKey());
+
         return view(
             'users.edit',
             compact(
                 'user',
                 'roles',
-                'branches'
+                'branches',
+                'assignmentImpact'
             )
         );
     }
@@ -331,6 +366,9 @@ class UserController extends Controller
                 'uuid',
                 'exists:roles,role_id',
             ],
+
+            'additional_role_ids' => ['sometimes', 'array', 'max:20'],
+            'additional_role_ids.*' => ['required', 'uuid', 'distinct', 'exists:roles,role_id'],
 
             'branch_id' => [
                 'nullable',
@@ -396,9 +434,22 @@ class UserController extends Controller
         }
 
 
-        $user->update(
-            $validated
-        );
+        $this->assertSuperAdminActor();
+        $this->assertNotProtectedUser($user);
+        $this->assertNotProtectedRole((string) $validated['role_id']);
+        $additionalRoleIds = $validated['additional_role_ids'] ?? [];
+        unset($validated['additional_role_ids']);
+
+        DB::transaction(function () use ($user, $validated, $additionalRoleIds) {
+            $locked = User::query()->whereKey($user->user_id)->lockForUpdate()->firstOrFail();
+            $this->assertNotProtectedUser($locked);
+            $newPrimaryRoleId = (string) $validated['role_id'];
+            unset($validated['role_id']);
+            $locked->update($validated);
+            app(UserRoleAssignmentService::class)->syncAssignments(
+                $locked, $newPrimaryRoleId, $additionalRoleIds, (string) auth()->id()
+            );
+        });
 
 
         return redirect()
@@ -418,6 +469,8 @@ class UserController extends Controller
      */
     public function destroy(User $user)
     {
+        $this->assertSuperAdminActor();
+        $this->assertNotProtectedUser($user);
         /*
         |--------------------------------------------------------------------------
         | Prevent deleting user that is still referenced
@@ -439,7 +492,15 @@ class UserController extends Controller
         }
 
 
-        $user->delete();
+        // Existing references to users in other CRM tables remain protected
+        // by their database foreign keys. A2 does not change deletion policy.
+        try {
+            $user->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()->route('users.index')->with(
+                'error', 'User cannot be deleted while referenced by CRM records. Deactivate the account instead.'
+            );
+        }
 
 
         return redirect()
@@ -448,5 +509,31 @@ class UserController extends Controller
                 'success',
                 'User berhasil dihapus.'
             );
+    }
+    private function assertSuperAdminActor(): void
+    {
+        abort_unless(auth()->check()
+            && app(CrmPermissionResolver::class)->isSuperAdmin(auth()->user()),
+            403, 'Only Super Admin can manage user role assignments.');
+    }
+
+    private function assertNotProtectedUser(User $user): void
+    {
+        if (app(CrmPermissionResolver::class)->isSuperAdmin($user)) {
+            abort(403, 'Super Admin accounts are protected from ordinary User CRUD.');
+        }
+    }
+
+    private function assertNotProtectedRole(string $roleId): void
+    {
+        $protected = Role::query()->whereKey($roleId)
+            ->where(function ($query) {
+                $query->where('is_system', true)
+                    ->orWhereRaw('LOWER(role_name) = ?', ['super admin']);
+            })->exists();
+
+        if ($protected) {
+            abort(403, 'Assigning protected system roles through User CRUD is not allowed.');
+        }
     }
 }

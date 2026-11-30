@@ -19,12 +19,18 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:leads.create --}}
+@if(\App\Support\CrmViewAction::allows('leads.create'))
+<a
             href="{{ route('leads.create') }}"
             class="btn primary"
         >
             + New Lead
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -93,7 +99,10 @@
 
                 @if(request('search'))
 
-                    <a
+                    
+{{-- A7105:leads.index --}}
+@if(\App\Support\CrmViewAction::allows('leads.index'))
+<a
                         href="{{ route(
                             'leads.index',
                             request()->except(
@@ -106,6 +115,9 @@
                     >
                         ×
                     </a>
+@endif
+{{-- /A7105 --}}
+
 
                 @endif
 
@@ -336,12 +348,18 @@
                 'direction'
             ]))
 
-                <a
+                
+{{-- A7105:leads.index --}}
+@if(\App\Support\CrmViewAction::allows('leads.index'))
+<a
                     href="{{ route('leads.index') }}"
                     class="btn lead-reset-button"
                 >
                     Reset
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
             @endif
 
@@ -495,7 +513,10 @@
 
                         <td>
 
-                            <a
+                            
+{{-- A7105:leads.show --}}
+@if(\App\Support\CrmViewAction::allows('leads.show'))
+<a
                                 href="{{ route(
                                     'leads.show',
                                     $lead
@@ -508,6 +529,9 @@
                                 </strong>
 
                             </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                             <div class="muted">
@@ -670,7 +694,10 @@
 
                         <td>
                                 <div class="table-actions">
-                                    <a
+                                    
+{{-- A7105:leads.show --}}
+@if(\App\Support\CrmViewAction::allows('leads.show'))
+<a
                                         href="{{ route('leads.show', $lead->lead_id) }}"
                                         class="action-btn view"
                                         title="View"
@@ -681,8 +708,14 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:leads.edit --}}
+@if(\App\Support\CrmViewAction::allows('leads.edit'))
+<a
                                         href="{{ route('leads.edit', $lead->lead_id) }}"
                                         class="action-btn edit"
                                         title="Edit"
@@ -693,8 +726,14 @@
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:leads.destroy --}}
+@if(\App\Support\CrmViewAction::allows('leads.destroy'))
+<form
                                         action="{{ route('leads.destroy', $lead->lead_id) }}"
                                         method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this Leads?')"
@@ -716,6 +755,9 @@
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
                                 </div>
                             </td>
                     </tr>

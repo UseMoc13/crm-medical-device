@@ -18,11 +18,17 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:leads.show --}}
+@if(\App\Support\CrmViewAction::allows('leads.show'))
+<a
             href="{{ route('leads.show', $lead) }}"
             class="btn">
             Back to Lead
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -76,7 +82,10 @@
 
     <div class="card-body">
 
-        <form
+        
+{{-- A7105:leads.update --}}
+@if(\App\Support\CrmViewAction::allows('leads.update'))
+<form
             method="POST"
             action="{{ route('leads.update', $lead) }}">
 
@@ -416,11 +425,17 @@
 
             <div class="form-actions">
 
-                <a
+                
+{{-- A7105:leads.show --}}
+@if(\App\Support\CrmViewAction::allows('leads.show'))
+<a
                     href="{{ route('leads.show', $lead) }}"
                     class="btn">
                     Cancel
                 </a>
+@endif
+{{-- /A7105 --}}
+
 
 
                 <button
@@ -432,6 +447,9 @@
             </div>
 
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

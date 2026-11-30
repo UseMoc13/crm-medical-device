@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Services\CrmServiceDataScope;
+use App\Services\CrmReferenceDataScope;
 use App\Models\SerialNumber;
 use App\Models\ServiceTicket;
 use App\Services\ServiceWarrantyCoverage;
@@ -36,7 +38,7 @@ class ServiceTicketController extends Controller
 
     public function index(Request $request): View
     {
-        $query = ServiceTicket::query()
+        $query = app(CrmServiceDataScope::class)->visible(ServiceTicket::query(), 'service_tickets')
             ->with([
                 'customer',
                 'serialNumber.product',
@@ -147,6 +149,8 @@ class ServiceTicketController extends Controller
             ],
         ]);
 
+        app(CrmReferenceDataScope::class)->assertVisible('customers', $validated['customer_id']);
+
         if (!$this->deviceBelongsToCustomer(
             $validated['serial_number_id'],
             $validated['customer_id']
@@ -157,6 +161,12 @@ class ServiceTicketController extends Controller
                 ])
                 ->withInput();
         }
+
+        $validated['user_id'] = app(CrmServiceDataScope::class)->authorizeAssignee('service_tickets', $validated['user_id'] ?? null);
+
+/* A797:ticket_store_validation */
+        app(\App\Services\CrmUserAssignmentEligibility::class)
+            ->assertAssignable($validated['user_id'], 'technician');
 
         $validated['ticket_number'] = $this->generateTicketNumber();
         $validated['opened_at'] = now();
@@ -173,6 +183,7 @@ class ServiceTicketController extends Controller
 
     public function show(ServiceTicket $serviceTicket): View
     {
+        $this->assertTicketScope($serviceTicket);
         $serviceTicket->load([
             'customer',
             'serialNumber.product',
@@ -183,13 +194,22 @@ class ServiceTicketController extends Controller
         return view('service-tickets.show', [
             'ticketWarrantyCoverage' => app(ServiceWarrantyCoverage::class)->forSerial((string) $serviceTicket->serial_number_id),
             'serviceTicket' => $serviceTicket,
+            /* A798:ticket_author_query */
+            'workLogs' => DB::table('service_ticket_work_logs as wl')
+                ->leftJoin('users as authors', 'authors.user_id', '=', 'wl.created_by_user_id')
+                ->where('wl.service_ticket_id', $serviceTicket->getKey())
+                ->orderByDesc('wl.created_at')->orderByDesc('wl.work_log_id')
+                ->get(['wl.*', 'authors.name as author_name']),
+            'canWriteWorkLog' => app(\App\Services\CrmWorkLogAuthorPolicy::class)
+                ->canWrite(auth('web')->user(), $serviceTicket),
             'resolutionHistory' => DB::table('service_ticket_resolution_logs')->where('service_ticket_id', $serviceTicket->getKey())->orderByDesc('created_at')->orderByDesc('resolution_log_id')->get(),
-            'partProducts' => \App\Models\Product::query()->orderBy('product_name')->get(['product_id', 'product_name', 'product_code']),
+            'partProducts' => \App\Models\Product::query()->orderBy('product_name')->get(['product_id', 'product_name', 'product_code', 'price']),
         ]);
     }
 
     public function edit(ServiceTicket $serviceTicket): View|RedirectResponse
     {
+        $this->assertTicketScope($serviceTicket);
         if ($serviceTicket->status === 'closed') {
             return redirect()->route('service-tickets.show', $serviceTicket)
                 ->with('error', 'Closed service tickets cannot be edited.');
@@ -205,9 +225,10 @@ class ServiceTicketController extends Controller
             array_merge(
                 [
                     'serviceTicket' => $serviceTicket,
-                    'allowedStatuses' => app(ServiceTicketTransition::class)->availableStatuses((string) $serviceTicket->status),
+                    /* A797:ticket_edit_current */
+'allowedStatuses' => app(ServiceTicketTransition::class)->availableStatuses((string) $serviceTicket->status),
                 ],
-                $this->formData()
+                $this->formData($serviceTicket)
             )
         );
     }
@@ -216,6 +237,7 @@ class ServiceTicketController extends Controller
         Request $request,
         ServiceTicket $serviceTicket
     ): RedirectResponse {
+        $this->assertTicketScope($serviceTicket);
         $validated = $request->validate([
             'customer_id' => [
                 'required',
@@ -255,6 +277,15 @@ class ServiceTicketController extends Controller
             ],
         ]);
 
+        app(CrmReferenceDataScope::class)->assertUrlVisible('customers', (string) $serviceTicket->customer_id);
+        app(CrmReferenceDataScope::class)->assertVisible('customers', $validated['customer_id']);
+
+        $validated['user_id'] = app(CrmServiceDataScope::class)->authorizeAssignee('service_tickets', $validated['user_id'] ?? null);
+
+/* A797:ticket_update_validation */
+        app(\App\Services\CrmUserAssignmentEligibility::class)
+            ->assertAssignable($validated['user_id'], 'technician', (string) ($serviceTicket->user_id ?? ''));
+
         // Validate and update against the locked database state, not a stale form snapshot.
         DB::transaction(function () use ($serviceTicket, $validated) {
             $ticket = ServiceTicket::query()->whereKey($serviceTicket->getKey())
@@ -288,6 +319,7 @@ class ServiceTicketController extends Controller
      */
     public function changeStatus(Request $request, ServiceTicket $serviceTicket): RedirectResponse
     {
+        $this->assertTicketScope($serviceTicket);
         $data = $request->validate([
             'status' => ['required', Rule::in(['in_progress', 'on_hold', 'resolved', 'closed'])],
             'resolution' => ['nullable', 'string', 'max:5000'],
@@ -308,20 +340,42 @@ class ServiceTicketController extends Controller
             ->with('workflow_success', 'Service ticket status updated successfully.');
     }
 
-    private function formData(): array
+    /**
+     * Fail-closed compatibility handler for the legacy Delete action.
+     * Tickets can contain parts, resolution history and technician work logs;
+     * a permanent deletion policy has not been approved.
+     */
+    public function destroy(ServiceTicket $serviceTicket): RedirectResponse
     {
-        $customers = Customer::query()
+        $this->assertTicketScope($serviceTicket);
+
+        return redirect()->route('service-tickets.index')
+            ->with('error', 'Deleting service tickets is currently disabled to preserve service history.');
+    }
+
+    private function assertTicketScope(ServiceTicket $ticket): void
+    {
+        app(CrmServiceDataScope::class)->assertVisible(ServiceTicket::query(), 'service_tickets', (string) $ticket->getKey());
+        app(CrmReferenceDataScope::class)->assertUrlVisible('customers', (string) $ticket->customer_id);
+    }
+
+    /* A797:ticket_formdata_signature */
+private function formData(?ServiceTicket $current = null): array
+    {
+        $customers = app(CrmReferenceDataScope::class)->visible('customers')
             ->orderBy('customer_name')
             ->get();
 
         $serialNumbers = SerialNumber::query()
             ->with('product')
             ->orderBy('serial_number')
-            ->get();
+            ->get();/* A797:ticket_formdata_users */
 
-        $users = User::query()
-            ->orderBy('name')
-            ->get();
+
+        // A797 technician picker, including the previously assigned account
+
+
+        $users = app(\App\Services\CrmUserAssignmentEligibility::class)->options('technician', $current?->user_id);
 
         return [
             'customers' => $customers,

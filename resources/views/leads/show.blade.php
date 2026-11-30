@@ -18,17 +18,29 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:leads.index --}}
+@if(\App\Support\CrmViewAction::allows('leads.index'))
+<a
             href="{{ route('leads.index') }}"
             class="btn">
             Back to Leads
         </a>
+@endif
+{{-- /A7105 --}}
 
-        <a
+
+        
+{{-- A7105:leads.edit --}}
+@if(\App\Support\CrmViewAction::allows('leads.edit'))
+<a
             href="{{ route('leads.edit', $lead) }}"
             class="btn primary">
             Edit Lead
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

@@ -9,9 +9,15 @@
     </div>
 
     <div class="actions">
-        <a href="{{ route('installations.create') }}" class="btn primary">
+        
+{{-- A7105:installations.create --}}
+@if(\App\Support\CrmViewAction::allows('installations.create'))
+<a href="{{ route('installations.create') }}" class="btn primary">
             + Create Installation
         </a>
+@endif
+{{-- /A7105 --}}
+
     </div>
 </div>
 
@@ -59,9 +65,15 @@
                 Search
             </button>
 
-            <a href="{{ route('installations.index') }}" class="btn">
+            
+{{-- A7105:installations.index --}}
+@if(\App\Support\CrmViewAction::allows('installations.index'))
+<a href="{{ route('installations.index') }}" class="btn">
                 Reset
             </a>
+@endif
+{{-- /A7105 --}}
+
         </form>
 
         <div class="table-wrap installation-table-wrap">
@@ -100,7 +112,13 @@
                             </td>
 
                             <td>
-                                <a class="installation-link" href="{{ route('deliveries.show', $installation->delivery_id) }}">{{ $installation->delivery?->delivery_number ?? '—' }}</a>
+                                
+{{-- A7105:deliveries.show --}}
+@if(\App\Support\CrmViewAction::allows('deliveries.show'))
+<a class="installation-link" href="{{ route('deliveries.show', $installation->delivery_id) }}">{{ $installation->delivery?->delivery_number ?? '—' }}</a>
+@endif
+{{-- /A7105 --}}
+
                             </td>
 
                             <td>
@@ -127,7 +145,10 @@
 
                             <td>
                                 <div class="table-actions">
-                                    <a
+                                    
+{{-- A7105:installations.show --}}
+@if(\App\Support\CrmViewAction::allows('installations.show'))
+<a
                                         href="{{ route('installations.show', $installation->installation_id) }}"
                                         class="action-btn view"
                                         title="View"
@@ -138,8 +159,14 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <a
+
+                                    
+{{-- A7105:installations.edit --}}
+@if(\App\Support\CrmViewAction::allows('installations.edit'))
+<a
                                         href="{{ route('installations.edit', $installation->installation_id) }}"
                                         class="action-btn edit"
                                         title="Edit"
@@ -150,8 +177,14 @@
                                             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                                         </svg>
                                     </a>
+@endif
+{{-- /A7105 --}}
 
-                                    <form
+
+                                    
+{{-- A7105:installations.destroy --}}
+@if(\App\Support\CrmViewAction::allows('installations.destroy'))
+<form
                                         action="{{ route('installations.destroy', $installation->installation_id) }}"
                                         method="POST"
                                         class="installation-delete-form"
@@ -175,6 +208,9 @@
                                             </svg>
                                         </button>
                                     </form>
+@endif
+{{-- /A7105 --}}
+
                                 </div>
                             </td>
                         </tr>

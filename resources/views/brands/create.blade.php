@@ -16,12 +16,18 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:brands.index --}}
+@if(\App\Support\CrmViewAction::allows('brands.index'))
+<a
             href="{{ route('brands.index') }}"
             class="btn"
         >
             ← Back to Brands
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -70,7 +76,10 @@
 
     <div class="card-body brand-create-body">
 
-        <form
+        
+{{-- A7105:brands.store --}}
+@if(\App\Support\CrmViewAction::allows('brands.store'))
+<form
             method="POST"
             action="{{ route('brands.store') }}"
             id="brandCreateForm"
@@ -181,12 +190,18 @@
 
                     <div class="form-actions">
 
-                        <a
+                        
+{{-- A7105:brands.index --}}
+@if(\App\Support\CrmViewAction::allows('brands.index'))
+<a
                             href="{{ route('brands.index') }}"
                             class="btn"
                         >
                             Cancel
                         </a>
+@endif
+{{-- /A7105 --}}
+
 
                         <button
                             type="submit"
@@ -279,6 +294,9 @@
             </div>
 
         </form>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 

@@ -43,7 +43,11 @@
                 <td class="mt-col-actions">
                     <div class="mt-actions">
 
-                        <a
+                        @if($maintenance->status === 'In Progress')
+                        
+{{-- A7105:maintenance.records.edit --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.records.edit'))
+<a
                             href="{{ route('maintenance.records.edit', [$maintenance->maintenance_schedule_id, $row->maintenance_record_id]) }}"
                             class="mt-icon-btn edit"
                             title="Edit Maintenance Record"
@@ -54,29 +58,28 @@
                                 <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                             </svg>
                         </a>
+@endif
+{{-- /A7105 --}}
 
-                        <form
-                            method="POST"
-                            action="{{ route('maintenance.records.destroy', [$maintenance->maintenance_schedule_id, $row->maintenance_record_id]) }}"
-                            onsubmit="return confirm('Delete this maintenance record?');"
-                        >
-                            @csrf
-                            @method('DELETE')
 
-                            <button
-                                type="submit"
-                                class="mt-icon-btn delete"
-                                title="Delete Maintenance Record"
-                                aria-label="Delete maintenance record"
-                            >
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M3 6h18"/>
-                                    <path d="M8 6V4h8v2"/>
-                                    <path d="m19 6-1 14H6L5 6"/>
-                                    <path d="M10 11v5M14 11v5"/>
-                                </svg>
-                            </button>
-                        </form>
+                        
+{{-- A7105:maintenance.records.destroy --}}
+@if(\App\Support\CrmViewAction::allows('maintenance.records.destroy'))
+<button type="button" class="mt-icon-btn delete"
+                                data-mt-delete-action="{{ route('maintenance.records.destroy', [$maintenance->maintenance_schedule_id, $row->maintenance_record_id]) }}"
+                                data-mt-delete-title="Delete Maintenance Record"
+                                data-mt-delete-message="Delete the maintenance record from {{ $row->performed_at?->format('d M Y, H:i') ?? 'this date' }}? This action cannot be undone."
+                                title="Delete Maintenance Record" aria-label="Delete maintenance record">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>
+                            </svg>
+                        </button>
+@endif
+{{-- /A7105 --}}
+
+                        @else
+                            <span class="mt-sub">Read-only</span>
+                        @endif
 
                     </div>
                 </td>

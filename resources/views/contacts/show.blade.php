@@ -16,17 +16,29 @@
 
     <div class="actions">
 
-        <a
+        
+{{-- A7105:contacts.edit --}}
+@if(\App\Support\CrmViewAction::allows('contacts.edit'))
+<a
             href="{{ route('contacts.edit', $contact) }}"
             class="btn primary">
             Edit Contact
         </a>
+@endif
+{{-- /A7105 --}}
 
-        <a
+
+        
+{{-- A7105:contacts.index --}}
+@if(\App\Support\CrmViewAction::allows('contacts.index'))
+<a
             href="{{ route('contacts.index') }}"
             class="btn">
             Back to Contacts
         </a>
+@endif
+{{-- /A7105 --}}
+
 
     </div>
 
@@ -95,7 +107,10 @@
 
                     @if($contact->customer)
 
-                    <a
+                    
+{{-- A7105:customers.show --}}
+@if(\App\Support\CrmViewAction::allows('customers.show'))
+<a
                         href="{{ route(
                                 'customers.show',
                                 $contact->customer
@@ -103,6 +118,9 @@
                         class="customer-detail-link">
                         {{ $contact->customer->customer_name }}
                     </a>
+@endif
+{{-- /A7105 --}}
+
 
                     <div class="detail-subvalue">
                         {{ $contact->customer->customer_code }}
