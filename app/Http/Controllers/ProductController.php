@@ -12,12 +12,6 @@ use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | INDEX
-    |--------------------------------------------------------------------------
-    */
-
     public function index(Request $request)
     {
         $query = Product::query()
@@ -25,12 +19,6 @@ class ProductController extends Controller
                 'category',
                 'brand',
             ]);
-
-        /*
-        |--------------------------------------------------------------------------
-        | Search
-        |--------------------------------------------------------------------------
-        */
 
         if ($request->filled('search')) {
 
@@ -61,12 +49,6 @@ class ProductController extends Controller
             });
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Category Filter
-        |--------------------------------------------------------------------------
-        */
-
         if ($request->filled('category_id')) {
 
             $query->where(
@@ -74,12 +56,6 @@ class ProductController extends Controller
                 $request->category_id
             );
         }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Brand Filter
-        |--------------------------------------------------------------------------
-        */
 
         if ($request->filled('brand_id')) {
 
@@ -256,13 +232,6 @@ class ProductController extends Controller
             )
         );
     }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | STORE
-    |--------------------------------------------------------------------------
-    */
 
     public function store(Request $request)
 {
